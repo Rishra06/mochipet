@@ -1,0 +1,1056 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Christmas with Momo</title>
+    <style>
+      :root {
+        --bg: #fff8e9;
+        --card: #ffffff;
+        --text: #49363a;
+        --muted: #9a8a84;
+        --line: #ead8b5;
+        --accent: #c8283f;
+        --green: #1f7a4d;
+        --gold: #e8b13a;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1b1719;
+          --card: #272124;
+          --text: #f3e8ea;
+          --muted: #a89c9f;
+          --line: #3d3337;
+          --accent: #ff6b86;
+          --green: #5ad28a;
+          --gold: #f1c75b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.45 system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        padding: 10px 14px 8px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+      h1 {
+        margin: 0;
+        font-size: 16px;
+      }
+      .sub {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: var(--text);
+      }
+      button {
+        padding: 5px 10px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--accent);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button.on,
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      #body {
+        padding: 12px 14px 22px;
+      }
+
+      /* Advent calendar */
+      .doors {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+      .door {
+        aspect-ratio: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-weight: 700;
+        color: #fff;
+        border: 2px solid transparent;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #c8283f, #8f1d2f);
+      }
+      .door:nth-child(3n) {
+        background: linear-gradient(135deg, #1f7a4d, #15563a);
+      }
+      .door:nth-child(3n + 1) {
+        background: linear-gradient(135deg, #b8872b, #8c6420);
+      }
+      .door.today {
+        border-color: var(--gold);
+        box-shadow: 0 0 10px var(--gold);
+      }
+      .door.locked {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .door.opened {
+        background: var(--card);
+        color: var(--text);
+        border-color: var(--line);
+        font-size: 20px;
+      }
+      .panel {
+        margin-top: 12px;
+        padding: 14px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      .panel h2 {
+        margin: 0 0 6px;
+        font-size: 16px;
+      }
+      .big {
+        font-size: 34px;
+      }
+
+      /* Gifts */
+      .row {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      input[type="text"],
+      input[type="number"],
+      textarea,
+      select {
+        padding: 6px 8px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        min-width: 0;
+      }
+      .grow {
+        flex: 1;
+      }
+      .gift {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        margin-bottom: 6px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      .gift.bought {
+        opacity: 0.6;
+      }
+      .gift.bought .what {
+        text-decoration: line-through;
+      }
+      .gift .who {
+        font-weight: 600;
+      }
+      .gift .what {
+        flex: 1;
+        min-width: 0;
+      }
+      .total {
+        margin-top: 10px;
+        font-size: 13px;
+      }
+
+      /* Card maker */
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin-top: 2px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+      }
+      label {
+        display: block;
+        margin: 8px 0 3px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      textarea {
+        width: 100%;
+        resize: vertical;
+      }
+      input[type="text"] {
+        width: 100%;
+      }
+      #cardnote {
+        margin-left: 6px;
+        font-size: 12px;
+        color: var(--green);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>🎄 Christmas with Momo</h1>
+      <div class="sub" id="countdown"></div>
+      <div class="tabs">
+        <button id="t-advent">📅 Advent</button>
+        <button id="t-card">💌 Card maker</button>
+      </div>
+    </header>
+    <div id="body"></div>
+
+    <script>
+      const { ipcRenderer } = require("electron");
+      const bodyEl = document.getElementById("body");
+      const countdownEl = document.getElementById("countdown");
+      const TABS = { advent: "t-advent", card: "t-card" };
+
+      let data = { day: 0, opened: [], daysLeft: 0, start: "advent" };
+      let tab = "advent";
+      let selected = null;
+      let cardDraft = {
+        to: "",
+        msg: "Wishing you a cozy, happy Christmas! 🎄",
+        from: "",
+        theme: "red",
+      };
+
+      function el(tag, cls, text) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+
+      // ------------------------------------------------------------
+      // 24 advent doors
+      // ------------------------------------------------------------
+      const DOORS = [
+        [
+          "❄️",
+          "Snowflake fact",
+          "No two snowflakes are exactly alike, but every one has six sides.",
+        ],
+        [
+          "📅",
+          "Advent calendar",
+          "The first advent calendars were handmade in the 1800s. Counting down to Christmas is more fun with a surprise each day.",
+        ],
+        [
+          "🎶",
+          "Dance break",
+          "Put on your favourite Christmas song and dance for one full minute. Momo is watching 😄",
+        ],
+        [
+          "🍪",
+          "Cookie idea",
+          "Bake (or buy) a batch of cookies today. In Germany they are called Plätzchen.",
+        ],
+        [
+          "👞",
+          "Nikolaus is tomorrow",
+          "In Germany children put a clean boot outside the door tonight. On 6 December St Nicholas fills it with sweets.",
+        ],
+        [
+          "💌",
+          "Kind message",
+          "Send a kind message to someone you haven't talked to for a while.",
+        ],
+        [
+          "🌟",
+          "Why a star?",
+          "The star on top of the tree stands for the Star of Bethlehem that guided the three wise men.",
+        ],
+        [
+          "🛋️",
+          "Cozy night",
+          "Make your room extra cozy tonight: soft light, a blanket, your favourite music.",
+        ],
+        [
+          "☕",
+          "10 quiet minutes",
+          "Make a hot drink and sit for 10 minutes without your phone. You earned it.",
+        ],
+        [
+          "🗽",
+          "Rockefeller tree",
+          "The first tree at Rockefeller Center was put up in 1931 by construction workers, long before the big ceremony.",
+        ],
+        [
+          "✍️",
+          "Gratitude",
+          "Write down 3 things you're grateful for this year. Small things count.",
+        ],
+        [
+          "🛍️",
+          "Christmas markets",
+          "Christmas markets go back to the Middle Ages and are still loved all over Europe. Find a cozy one or make a mini market at home.",
+        ],
+        [
+          "🎨",
+          "Design challenge",
+          "Sketch a Christmas ornament or card idea in 5 minutes. No pressure, no perfection. Keep it for your portfolio of small ideas.",
+        ],
+        [
+          "🧦",
+          "Stockings",
+          "Hanging stockings comes from the story of St Nicholas, who left gold coins for three poor sisters.",
+        ],
+        [
+          "🎬",
+          "Movie night",
+          "Pick a Christmas movie and plan a cozy movie night with snacks.",
+        ],
+        [
+          "💬",
+          "Holiday wishes",
+          "Send a “wishing you lovely holidays” message to a friend today.",
+        ],
+        [
+          "📮",
+          "Send a card",
+          "Open the Card maker tab, make a Christmas card, and email it to someone you care about.",
+        ],
+        [
+          "🕯️",
+          "Advent wreath",
+          "An advent wreath has four candles. One more is lit every Sunday before Christmas.",
+        ],
+        [
+          "🧹",
+          "Fresh start",
+          "Tidy one drawer or one desktop folder today. Start the new year lighter.",
+        ],
+        [
+          "🎵",
+          "Silent Night",
+          "“Stille Nacht” was first sung in 1818 in a small church in Oberndorf, Austria. The song is German!",
+        ],
+        [
+          "🌙",
+          "Longest night",
+          "Around 21 December is the winter solstice: the shortest day in the north. From here, days get longer again.",
+        ],
+        [
+          "🛍️",
+          "Gift check",
+          "Is everyone on your list covered? Even a handwritten note is a gift. Why not send one from the Card maker?",
+        ],
+        [
+          "🎁",
+          "Almost there",
+          "Tomorrow is Christmas Eve! Wrap the last gifts and put out something nice to eat.",
+        ],
+        [
+          "🎄",
+          "Frohe Weihnachten!",
+          "It's Christmas Eve! Frohe Weihnachten, from Momo with love. 🌻",
+        ],
+      ];
+
+      function renderAdvent() {
+        bodyEl.textContent = "";
+        if (!data.day) {
+          bodyEl.append(
+            el(
+              "div",
+              "panel",
+              "The advent calendar opens on 1 December 🎁 Come back then!",
+            ),
+          );
+          return;
+        }
+        const grid = el("div", "doors");
+        for (let d = 1; d <= 24; d++) {
+          const b = el("button", "door", String(d));
+          const open = data.opened.includes(d);
+          if (open) {
+            b.classList.add("opened");
+            b.textContent = DOORS[d - 1][0];
+          }
+          if (d === data.day) b.classList.add("today");
+          if (d > data.day) {
+            b.classList.add("locked");
+            b.disabled = true;
+          }
+          b.addEventListener("click", async () => {
+            selected = d;
+            if (!open) {
+              data.opened.push(d);
+              await ipcRenderer.invoke("xmas:open-door", {
+                day: d,
+                title: DOORS[d - 1][1],
+              });
+            }
+            renderAdvent();
+          });
+          grid.append(b);
+        }
+        bodyEl.append(grid);
+
+        const d =
+          selected || (data.opened.includes(data.day) ? data.day : null);
+        if (d && data.opened.includes(d)) {
+          const [icon, title, text] = DOORS[d - 1];
+          const p = el("div", "panel");
+          p.append(
+            el("div", "big", icon),
+            el("h2", "", "Door " + d + ": " + title),
+            el("div", "", text),
+          );
+          bodyEl.append(p);
+        } else {
+          bodyEl.append(
+            el(
+              "div",
+              "panel",
+              data.opened.includes(data.day)
+                ? ""
+                : "Today's door is shining gold ✨ Click it!",
+            ),
+          );
+        }
+      }
+
+      // ------------------------------------------------------------
+      // Card maker: 6 designs x 5 colours x 5 greetings x 3 fonts
+      // ------------------------------------------------------------
+      const THEMES = {
+        red: ["Cozy red", "#b3202f", "#6e1020", "#ffffff"],
+        night: ["Winter night", "#1e2a5a", "#0d1331", "#ffffff"],
+        pine: ["Pine green", "#1f6b49", "#0f3d2a", "#ffffff"],
+        plum: ["Berry plum", "#6a2c70", "#3a1240", "#ffffff"],
+        cream: ["Cream & gold", "#fff4dc", "#f2dcae", "#5a2a1e"],
+      };
+      const DESIGNS = [
+        ["tree", "🎄 Tree"],
+        ["snowman", "⛄ Snowman"],
+        ["wreath", "🌿 Wreath"],
+        ["village", "🏘️ Snowy village"],
+        ["gifts", "🎁 Presents"],
+        ["lights", "✨ Lights"],
+      ];
+      const GREETINGS = [
+        "Merry Christmas!",
+        "Happy Holidays!",
+        "Season's Greetings",
+        "Happy New Year!",
+        "Warm Wishes",
+      ];
+      const FONTS = {
+        classic: ["Classic", "Georgia, serif"],
+        script: ["Handwritten", "'Segoe Script', 'Brush Script MT', cursive"],
+        clean: ["Clean", "'Segoe UI', system-ui, sans-serif"],
+      };
+      cardDraft = {
+        to: "",
+        msg: "Wishing you a cozy, happy Christmas! 🎄",
+        from: "",
+        theme: "red",
+        design: "tree",
+        greeting: GREETINGS[0],
+        font: "classic",
+      };
+
+      function wrap(ctx, text, maxW) {
+        const lines = [];
+        for (const para of text.split("\n")) {
+          let line = "";
+          for (const word of para.split(/\s+/)) {
+            const test = line ? line + " " + word : word;
+            if (ctx.measureText(test).width > maxW && line) {
+              lines.push(line);
+              line = word;
+            } else line = test;
+          }
+          lines.push(line);
+        }
+        return lines;
+      }
+
+      function circle(ctx, x, y, r, fill) {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 7);
+        ctx.fill();
+      }
+      function star5(ctx, x, y, R, r, fill) {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 ? r : R,
+            a = (Math.PI / 5) * i - Math.PI / 2;
+          ctx.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+      function gift(ctx, x, y, w, h, c, rib) {
+        ctx.fillStyle = c;
+        ctx.fillRect(x, y - h, w, h);
+        ctx.fillStyle = "rgba(0,0,0,.12)";
+        ctx.fillRect(x, y - h, w, h * 0.12);
+        ctx.fillStyle = rib;
+        ctx.fillRect(x + w / 2 - 4, y - h, 8, h);
+        ctx.fillRect(x, y - h / 2 - 4, w, 8);
+        ctx.beginPath();
+        ctx.ellipse(x + w / 2 - 9, y - h - 6, 10, 6, -0.5, 0, 7);
+        ctx.ellipse(x + w / 2 + 9, y - h - 6, 10, 6, 0.5, 0, 7);
+        ctx.fill();
+      }
+      function pine(ctx, x, base, h, w) {
+        ctx.fillStyle = "#6b4226";
+        ctx.fillRect(x - 4, base - 6, 8, 12);
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = i % 2 ? "#2a8a57" : "#237a4b";
+          const y0 = base - h + i * (h * 0.28),
+            y1 = base - h * 0.2 + i * (h * 0.06),
+            hw = w * (0.5 + i * 0.25);
+          ctx.beginPath();
+          ctx.moveTo(x, y0);
+          ctx.lineTo(x - hw, y1);
+          ctx.lineTo(x + hw, y1);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      const ART = {
+        tree(ctx, W, H) {
+          const tx = W * 0.79,
+            base = H * 0.86;
+          ctx.fillStyle = "#6b4226";
+          ctx.fillRect(tx - 12, base - 6, 24, 34);
+          [
+            [118, 70],
+            [92, 100],
+            [66, 130],
+          ].forEach(([w, y], i) => {
+            ctx.fillStyle = i % 2 ? "#2a8a57" : "#237a4b";
+            ctx.beginPath();
+            ctx.moveTo(tx, base - y - 60);
+            ctx.lineTo(tx - w, base - y + 20);
+            ctx.lineTo(tx + w, base - y + 20);
+            ctx.closePath();
+            ctx.fill();
+          });
+          [
+            [-30, -60, "#ffd24a"],
+            [34, -40, "#ff5a6e"],
+            [-52, -10, "#7ec8ff"],
+            [0, -105, "#ff5a6e"],
+            [48, 4, "#ffd24a"],
+            [-12, -28, "#fff"],
+            [-78, 12, "#ff5a6e"],
+            [78, 14, "#7ec8ff"],
+          ].forEach(([dx, dy, c]) =>
+            circle(ctx, tx + dx, base + dy - 20, 7, c),
+          );
+          star5(ctx, tx, base - 190, 22, 9, "#ffd24a");
+          gift(ctx, tx - 150, base + 28, 54, 38, "#ffd24a", "#c8283f");
+          gift(ctx, tx + 100, base + 28, 44, 30, "#7ec8ff", "#ffffff");
+        },
+        snowman(ctx, W, H) {
+          const cx = W * 0.77,
+            base = H * 0.88;
+          ctx.fillStyle = "#fff";
+          ctx.beginPath();
+          ctx.ellipse(cx, base + 30, 200, 40, 0, 0, 7);
+          ctx.fill();
+          pine(ctx, cx - 160, base + 10, 130, 44);
+          pine(ctx, cx + 150, base + 14, 100, 36);
+          circle(ctx, cx, base - 52, 78, "#fff");
+          circle(ctx, cx, base - 160, 56, "#fff");
+          circle(ctx, cx, base - 235, 40, "#fff");
+          ctx.fillStyle = "#222";
+          ctx.fillRect(cx - 44, base - 262, 88, 10);
+          ctx.fillRect(cx - 28, base - 308, 56, 48);
+          ctx.fillStyle = "#c8283f";
+          ctx.fillRect(cx - 28, base - 268, 56, 9);
+          circle(ctx, cx - 14, base - 240, 4, "#222");
+          circle(ctx, cx + 14, base - 240, 4, "#222");
+          ctx.fillStyle = "#ff8a3d";
+          ctx.beginPath();
+          ctx.moveTo(cx, base - 232);
+          ctx.lineTo(cx + 36, base - 224);
+          ctx.lineTo(cx, base - 218);
+          ctx.fill();
+          ctx.fillStyle = "#c8283f";
+          ctx.fillRect(cx - 40, base - 202, 80, 14);
+          ctx.fillRect(cx + 10, base - 190, 16, 44);
+          [
+            [-52, -170],
+            [-52, -140],
+            [-52, -112],
+          ].forEach(([dx, dy]) =>
+            circle(ctx, cx + dx + 52, base + dy + 30, 5, "#222"),
+          );
+          ctx.strokeStyle = "#6b4226";
+          ctx.lineWidth = 6;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx - 68, base - 170);
+          ctx.lineTo(cx - 130, base - 215);
+          ctx.moveTo(cx + 68, base - 170);
+          ctx.lineTo(cx + 130, base - 205);
+          ctx.stroke();
+        },
+        wreath(ctx, W, H) {
+          const cx = W * 0.77,
+            cy = H * 0.5,
+            R = 125;
+          for (let i = 0; i < 90; i++) {
+            const a = (i / 90) * Math.PI * 2,
+              rr = R + Math.sin(i * 1.7) * 14;
+            ctx.fillStyle = i % 3 ? "#237a4b" : "#2f9b62";
+            ctx.save();
+            ctx.translate(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+            ctx.rotate(a + 1.2);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 26, 8, 0, 0, 7);
+            ctx.fill();
+            ctx.restore();
+          }
+          for (let i = 0; i < 14; i++) {
+            const a = i * 0.9;
+            circle(
+              ctx,
+              cx + Math.cos(a) * (R + 4),
+              cy + Math.sin(a) * (R + 4),
+              6,
+              "#d6283c",
+            );
+          }
+          for (let i = 0; i < 8; i++) {
+            const a = i * 1.7 + 0.4;
+            circle(
+              ctx,
+              cx + Math.cos(a) * R,
+              cy + Math.sin(a) * R,
+              5,
+              "#ffd24a",
+            );
+          }
+          ctx.fillStyle = "#c8283f";
+          ctx.beginPath();
+          ctx.moveTo(cx, cy + R);
+          ctx.lineTo(cx - 52, cy + R - 26);
+          ctx.lineTo(cx - 44, cy + R + 28);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(cx, cy + R);
+          ctx.lineTo(cx + 52, cy + R - 26);
+          ctx.lineTo(cx + 44, cy + R + 28);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillRect(cx - 14, cy + R + 8, 12, 56);
+          ctx.fillRect(cx + 4, cy + R + 8, 12, 48);
+          circle(ctx, cx, cy + R, 11, "#e84a5f");
+        },
+        village(ctx, W, H) {
+          circle(ctx, W * 0.86, H * 0.2, 46, "#fff6d8");
+          circle(ctx, W * 0.86 + 16, H * 0.2 - 8, 42, "rgba(30,40,90,.0)");
+          ctx.fillStyle = "#f4f7ff";
+          ctx.beginPath();
+          ctx.moveTo(0, H);
+          ctx.lineTo(0, H * 0.84);
+          ctx.quadraticCurveTo(W * 0.5, H * 0.74, W, H * 0.85);
+          ctx.lineTo(W, H);
+          ctx.fill();
+          const houses = [
+            [0.55, 130, 96, "#8f3b2e"],
+            [0.67, 110, 126, "#3b5f8f"],
+            [0.79, 130, 88, "#7a5a2e"],
+          ];
+          houses.forEach(([fx, w, h, c]) => {
+            const x = W * fx,
+              y = H * 0.86;
+            ctx.fillStyle = c;
+            ctx.fillRect(x, y - h, w, h);
+            ctx.fillStyle = "#f4f7ff";
+            ctx.beginPath();
+            ctx.moveTo(x - 12, y - h);
+            ctx.lineTo(x + w / 2, y - h - 62);
+            ctx.lineTo(x + w + 12, y - h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = "#ffd777";
+            ctx.fillRect(x + 18, y - h + 24, 26, 28);
+            ctx.fillRect(x + w - 44, y - h + 24, 26, 28);
+            ctx.fillStyle = "#4a2d1e";
+            ctx.fillRect(x + w / 2 - 12, y - 40, 24, 40);
+          });
+          pine(ctx, W * 0.5, H * 0.88, 110, 36);
+          pine(ctx, W * 0.94, H * 0.9, 90, 30);
+        },
+        gifts(ctx, W, H) {
+          const base = H * 0.9,
+            cx = W * 0.77;
+          gift(ctx, cx - 150, base, 130, 100, "#c8283f", "#ffd24a");
+          gift(ctx, cx + 0, base, 110, 80, "#2a8a57", "#ffffff");
+          gift(ctx, cx - 110, base - 100, 90, 70, "#3b6fd8", "#ffd24a");
+          gift(ctx, cx - 10, base - 80, 70, 56, "#ffd24a", "#c8283f");
+          gift(ctx, cx + 100, base, 70, 56, "#b04fc4", "#ffffff");
+          // candy cane
+          ctx.lineWidth = 12;
+          ctx.lineCap = "round";
+          ctx.strokeStyle = "#fff";
+          ctx.beginPath();
+          ctx.moveTo(cx - 190, base);
+          ctx.lineTo(cx - 190, base - 110);
+          ctx.arc(cx - 212, base - 110, 22, 0, -Math.PI, true);
+          ctx.stroke();
+          ctx.setLineDash([10, 12]);
+          ctx.strokeStyle = "#d6283c";
+          ctx.beginPath();
+          ctx.moveTo(cx - 190, base);
+          ctx.lineTo(cx - 190, base - 110);
+          ctx.arc(cx - 212, base - 110, 22, 0, -Math.PI, true);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          star5(ctx, cx - 62, base - 190, 18, 7, "#ffd24a");
+        },
+        lights(ctx, W, H) {
+          const cols = [
+            "#ff4d6d",
+            "#ffd24a",
+            "#5bd68a",
+            "#6ab7ff",
+            "#ff9f43",
+            "#d98cff",
+          ];
+          ctx.strokeStyle = "rgba(0,0,0,.45)";
+          ctx.lineWidth = 3;
+          for (let row = 0; row < 3; row++) {
+            const y0 = 34 + row * 22;
+            ctx.beginPath();
+            for (let x = 0; x <= W; x += 10) {
+              const y = y0 + Math.sin((x / W) * Math.PI * (4 + row)) * 14;
+              x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+            }
+            ctx.stroke();
+            for (let x = 20 + row * 14; x < W; x += 52) {
+              const y = y0 + Math.sin((x / W) * Math.PI * (4 + row)) * 14 + 8,
+                c = cols[((x / 52 + row) % cols.length) | 0];
+              ctx.globalAlpha = 0.25;
+              circle(ctx, x, y + 4, 18, c);
+              ctx.globalAlpha = 1;
+              circle(ctx, x, y + 4, 8, c);
+            }
+          }
+          star5(ctx, W * 0.8, H * 0.62, 70, 28, "#ffd24a");
+          ctx.globalAlpha = 0.2;
+          circle(ctx, W * 0.8, H * 0.62, 100, "#ffd24a");
+          ctx.globalAlpha = 1;
+        },
+      };
+
+      function drawCard(cv) {
+        const ctx = cv.getContext("2d");
+        const W = cv.width,
+          H = cv.height;
+        const [, c1, c2, ink] = THEMES[cardDraft.theme] || THEMES.red;
+        const fam = (FONTS[cardDraft.font] || FONTS.classic)[1];
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, c1);
+        g.addColorStop(1, c2);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        // snow / sparkle (fixed pattern so the card doesn't jump while you type)
+        let seed = 7;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const light = cardDraft.theme === "cream";
+        ctx.fillStyle = light
+          ? "rgba(214,160,60,.55)"
+          : "rgba(255,255,255,.85)";
+        for (let i = 0; i < 90; i++) {
+          ctx.beginPath();
+          ctx.arc(rnd() * W, rnd() * H, 1.5 + rnd() * 3, 0, 7);
+          ctx.fill();
+        }
+
+        (ART[cardDraft.design] || ART.tree)(ctx, W, H);
+
+        // frame
+        ctx.strokeStyle = light ? "#c79a3a" : "rgba(255,255,255,.55)";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(16, 16, W - 32, H - 32);
+
+        ctx.fillStyle = ink;
+        ctx.textAlign = "left";
+        ctx.font = "bold 46px " + fam;
+        const big = wrap(ctx, cardDraft.greeting, W * 0.58);
+        let y = cardDraft.design === "lights" ? 160 : 92;
+        big.forEach((l) => {
+          ctx.fillText(l, 50, y);
+          y += 52;
+        });
+        y += 14;
+        if (cardDraft.to.trim()) {
+          ctx.font = "italic 26px " + fam;
+          ctx.fillText("Dear " + cardDraft.to.trim() + ",", 50, y);
+          y += 42;
+        }
+        ctx.font = "24px " + fam;
+        wrap(ctx, cardDraft.msg || "", W * 0.5)
+          .slice(0, 7)
+          .forEach((l) => {
+            ctx.fillText(l, 50, y);
+            y += 34;
+          });
+        if (cardDraft.from.trim()) {
+          ctx.font = "italic 24px " + fam;
+          ctx.fillText(
+            "With love, " + cardDraft.from.trim(),
+            50,
+            Math.max(y + 24, H - 70),
+          );
+        }
+        ctx.font = "15px " + fam;
+        ctx.globalAlpha = 0.75;
+        ctx.fillText("❄ made with Momo 🌻", 50, H - 30);
+        ctx.globalAlpha = 1;
+      }
+
+      function renderCard() {
+        bodyEl.textContent = "";
+        const cv = el("canvas");
+        cv.width = 900;
+        cv.height = 600;
+        bodyEl.append(cv);
+
+        const redraw = () => {
+          cardDraft = {
+            ...cardDraft,
+            to: to.value,
+            msg: msg.value,
+            from: from.value,
+            theme: theme.value,
+            greeting: greeting.value,
+            font: font.value,
+          };
+          drawCard(cv);
+        };
+        const mk = (labelText, node) => {
+          const l = el("label", "", labelText);
+          bodyEl.append(l, node);
+          return node;
+        };
+        const select = (opts, val) => {
+          const s = el("select");
+          s.style.width = "100%";
+          opts.forEach(([v, t]) => {
+            const o = el("option", "", t);
+            o.value = v;
+            s.append(o);
+          });
+          s.value = val;
+          s.addEventListener("change", redraw);
+          return s;
+        };
+
+        // design chips
+        const chips = el("div", "row");
+        chips.style.flexWrap = "wrap";
+        chips.style.marginTop = "10px";
+        const chipBtns = DESIGNS.map(([id, label]) => {
+          const b = el("button", "", label);
+          b.addEventListener("click", () => {
+            cardDraft.design = id;
+            mark();
+            redraw();
+          });
+          chips.append(b);
+          return [id, b];
+        });
+        const mark = () =>
+          chipBtns.forEach(([id, b]) =>
+            b.classList.toggle("on", id === cardDraft.design),
+          );
+        const shuffleBtn = el("button", "", "🎲 Surprise me");
+        shuffleBtn.addEventListener("click", () => {
+          const pick = (a) => a[Math.floor(Math.random() * a.length)];
+          cardDraft.design = pick(DESIGNS)[0];
+          theme.value = pick(Object.keys(THEMES));
+          greeting.value = pick(GREETINGS);
+          font.value = pick(Object.keys(FONTS));
+          mark();
+          redraw();
+        });
+        chips.append(shuffleBtn);
+        bodyEl.append(chips);
+        mark();
+
+        const to = el("input");
+        to.type = "text";
+        to.maxLength = 40;
+        to.value = cardDraft.to;
+        const msg = el("textarea");
+        msg.rows = 3;
+        msg.maxLength = 220;
+        msg.value = cardDraft.msg;
+        const from = el("input");
+        from.type = "text";
+        from.maxLength = 40;
+        from.value = cardDraft.from;
+        const theme = select(
+          Object.entries(THEMES).map(([k, v]) => [k, v[0]]),
+          cardDraft.theme,
+        );
+        const greeting = select(
+          GREETINGS.map((x) => [x, x]),
+          cardDraft.greeting,
+        );
+        const font = select(
+          Object.entries(FONTS).map(([k, v]) => [k, v[0]]),
+          cardDraft.font,
+        );
+        mk("Greeting", greeting);
+        mk("To", to);
+        mk("Message", msg);
+        mk("From", from);
+        mk("Colour", theme);
+        mk("Writing style", font);
+        [to, msg, from].forEach((i) => i.addEventListener("input", redraw));
+
+        const row = el("div", "row");
+        row.style.marginTop = "12px";
+        const save = el("button", "primary", "💾 Save as picture");
+        const copy = el("button", "", "📋 Copy");
+        const note = el("span");
+        note.id = "cardnote";
+        row.append(save, copy, note);
+        bodyEl.append(row);
+        const send = async (action) => {
+          const res = await ipcRenderer.invoke("xmas:card", {
+            action,
+            png: cv.toDataURL("image/png"),
+          });
+          note.textContent =
+            res && res.ok
+              ? action === "save"
+                ? "Saved in Pictures ✓"
+                : "Copied ✓"
+              : "Couldn't do that 🥺";
+          setTimeout(() => (note.textContent = ""), 3000);
+        };
+        save.addEventListener("click", () => send("save"));
+        copy.addEventListener("click", () => send("copy"));
+
+        const sep = el("div", "sub", "✉️ Send it by email");
+        sep.style.marginTop = "16px";
+        bodyEl.append(sep);
+        const mailTo = el("input");
+        mailTo.type = "text";
+        mailTo.maxLength = 200;
+        mailTo.placeholder =
+          "friend@example.com (separate several with commas)";
+        const subj = el("input");
+        subj.type = "text";
+        subj.maxLength = 120;
+        subj.value = "Merry Christmas! 🎄";
+        mk("Send to", mailTo);
+        mk("Subject", subj);
+        const mailApp = el("button", "primary", "✉️ Email app");
+        const gmail = el("button", "primary", "Gmail");
+        const note2 = el("div", "sub");
+        note2.style.marginTop = "6px";
+        const mrow = el("div", "row");
+        mrow.style.marginTop = "8px";
+        mrow.append(mailApp, gmail);
+        const mail = async (via) => {
+          const res = await ipcRenderer.invoke("xmas:mail", {
+            via,
+            to: mailTo.value,
+            subject: subj.value,
+            body:
+              (cardDraft.to.trim()
+                ? "Dear " + cardDraft.to.trim() + ",\n\n"
+                : "") +
+              cardDraft.msg +
+              (cardDraft.from.trim()
+                ? "\n\nWith love,\n" + cardDraft.from.trim()
+                : ""),
+            png: cv.toDataURL("image/png"),
+          });
+          note2.textContent =
+            res && res.ok
+              ? "Card copied 📋 Your email is open. Click in the message and press Ctrl+V to add the card picture, then send."
+              : (res && res.error) || "Couldn't open the email 🥺";
+        };
+        mailApp.addEventListener("click", () => mail("app"));
+        gmail.addEventListener("click", () => mail("gmail"));
+        bodyEl.append(mrow, note2);
+        drawCard(cv);
+      }
+
+      function render() {
+        Object.entries(TABS).forEach(([k, id]) =>
+          document.getElementById(id).classList.toggle("on", k === tab),
+        );
+        if (tab === "advent") renderAdvent();
+        else renderCard();
+      }
+
+      Object.entries(TABS).forEach(([k, id]) =>
+        document.getElementById(id).addEventListener("click", () => {
+          tab = k;
+          render();
+        }),
+      );
+
+      async function load() {
+        const d = await ipcRenderer.invoke("xmas:get");
+        if (!d) return;
+        data = d;
+        tab = TABS[d.start] ? d.start : "advent";
+        countdownEl.textContent =
+          d.daysLeft === 0
+            ? "🎁 It's Christmas Day!"
+            : d.daysLeft +
+              " day" +
+              (d.daysLeft === 1 ? "" : "s") +
+              " until Christmas";
+        render();
+      }
+
+      ipcRenderer.on("xmas:reload", load);
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") window.close();
+      });
+      load();
+    </script>
+  </body>
+</html>

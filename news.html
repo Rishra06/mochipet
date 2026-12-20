@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>News</title>
+    <style>
+      :root {
+        --bg: #fff8e9;
+        --card: #ffffff;
+        --text: #49363a;
+        --muted: #9a8a84;
+        --line: #ead8b5;
+        --accent: #e53b58;
+        --link: #3a6fd8;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1f1b1e;
+          --card: #2a2529;
+          --text: #f1e6e8;
+          --muted: #a69a9d;
+          --line: #3c3438;
+          --accent: #ff6b86;
+          --link: #7fa8ff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        padding: 10px 12px 8px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+      .bar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      h1 {
+        flex: 1;
+        margin: 0;
+        font-size: 15px;
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      button {
+        font: inherit;
+        padding: 5px 10px;
+        color: var(--text);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      button.on {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      #list {
+        padding: 10px 12px 18px;
+      }
+      .item {
+        margin-bottom: 8px;
+        padding: 10px 12px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      .title {
+        display: block;
+        width: 100%;
+        padding: 0;
+        text-align: left;
+        font-weight: 600;
+        border: 0;
+        background: transparent;
+        border-radius: 0;
+      }
+      .title:hover {
+        color: var(--accent);
+      }
+      .meta {
+        margin-top: 3px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .tag {
+        display: inline-block;
+        margin-right: 4px;
+        padding: 0 6px;
+        font-size: 11px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+      }
+      .linkrow {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 6px;
+      }
+      .url {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+        color: var(--link);
+        user-select: text;
+      }
+      .small {
+        padding: 2px 8px;
+        font-size: 12px;
+      }
+      #status {
+        padding: 24px 12px;
+        text-align: center;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <h1>📰 News</h1>
+        <button id="refresh">Refresh</button>
+      </div>
+      <div class="tabs" id="tabs"></div>
+    </header>
+    <div id="status">Fetching headlines… 🌻</div>
+    <div id="list"></div>
+
+    <script>
+      const { ipcRenderer } = require("electron");
+      const list = document.getElementById("list");
+      const status = document.getElementById("status");
+      const tabs = document.getElementById("tabs");
+      let mode = null; // null = use the view saved last time
+
+      const TAGS = { tech: "💻", design: "🎨", art: "🖼️" };
+
+      function ago(ms) {
+        if (!ms) return "";
+        const m = Math.max(1, Math.round((Date.now() - ms) / 60000));
+        if (m < 60) return m + " min ago";
+        const h = Math.round(m / 60);
+        if (h < 24) return h + " h ago";
+        return Math.round(h / 24) + " d ago";
+      }
+
+      // Shows "site.com/path…" so you can see where a link goes.
+      function shortUrl(link) {
+        try {
+          const u = new URL(link);
+          const text = u.hostname.replace(/^www\./, "") + u.pathname + u.search;
+          return text.length > 70 ? text.slice(0, 69) + "…" : text;
+        } catch (_) {
+          return link;
+        }
+      }
+
+      function buildTabs(modes) {
+        tabs.textContent = "";
+        for (const [key, label] of modes) {
+          const b = document.createElement("button");
+          b.textContent = label;
+          b.classList.toggle("on", key === mode);
+          b.addEventListener("click", async () => {
+            mode = key;
+            await ipcRenderer.invoke("news:set-mode", key);
+            load(false);
+          });
+          tabs.append(b);
+        }
+      }
+
+      function card(it) {
+        const box = document.createElement("div");
+        box.className = "item";
+
+        const t = document.createElement("button");
+        t.className = "title";
+        t.textContent = it.title;
+        t.title = "Open in your browser";
+        t.addEventListener("click", () =>
+          ipcRenderer.send("news:open", it.link),
+        );
+
+        const m = document.createElement("div");
+        m.className = "meta";
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = (TAGS[it.cat] || "") + (it.isAi ? " 🤖" : "");
+        if (tag.textContent.trim()) m.append(tag);
+        m.append(
+          document.createTextNode(
+            [it.source, ago(it.time)].filter(Boolean).join(" · "),
+          ),
+        );
+
+        const row = document.createElement("div");
+        row.className = "linkrow";
+
+        const url = document.createElement("span");
+        url.className = "url";
+        url.textContent = "🔗 " + shortUrl(it.link);
+        url.title = it.link;
+
+        const open = document.createElement("button");
+        open.className = "small";
+        open.textContent = "Open";
+        open.addEventListener("click", () =>
+          ipcRenderer.send("news:open", it.link),
+        );
+
+        const copy = document.createElement("button");
+        copy.className = "small";
+        copy.textContent = "Copy link";
+        copy.addEventListener("click", () => {
+          ipcRenderer.send("news:copy", it.link);
+          copy.textContent = "Copied ✓";
+          setTimeout(() => (copy.textContent = "Copy link"), 1500);
+        });
+
+        row.append(url, open, copy);
+        box.append(t, m, row);
+        return box;
+      }
+
+      async function load(force) {
+        status.style.display = "";
+        status.textContent = "Fetching headlines… 🌻";
+        list.textContent = "";
+
+        const data = await ipcRenderer.invoke("news:get", { force, mode });
+        if (!data) return;
+
+        mode = data.mode;
+        buildTabs(data.modes);
+
+        if (!data.items.length) {
+          status.textContent =
+            "No headlines found 🥺 Check your internet and try Refresh.";
+        } else {
+          status.style.display = "none";
+          for (const it of data.items) list.append(card(it));
+        }
+
+        if (data.failed.length) {
+          const note = document.createElement("div");
+          note.className = "meta";
+          note.textContent = "Couldn't reach: " + data.failed.join(", ");
+          list.append(note);
+        }
+      }
+
+      // Momo read out headlines while this window was already open.
+      ipcRenderer.on("news:reload", () => {
+        mode = null;
+        load(false);
+      });
+
+      document
+        .getElementById("refresh")
+        .addEventListener("click", () => load(true));
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") window.close();
+      });
+
+      load(false);
+    </script>
+  </body>
+</html>

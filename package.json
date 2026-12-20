@@ -1,0 +1,76 @@
+{
+  "name": "mochipet",
+  "version": "1.0.0",
+  "description": "A tiny pixel-art desktop pet with a heart and sunflower",
+  "main": "main.js",
+  "author": "MochiPet",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.mochipet.desktop",
+    "productName": "MochiPet",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "overlay.html",
+      "city.html",
+      "remind.html",
+      "remind-logic.js",
+      "weather-logic.js",
+      "news.html",
+      "news-logic.js",
+      "quiz.html",
+      "quiz-logic.js",
+      "games.html",
+      "christmas.html",
+      "xmas-overlay.html",
+      "camera.html",
+      "icon.png",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.utilities",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Momo listens to loud sounds and voices so she can react. Nothing is recorded.",
+        "NSCameraUsageDescription": "Momo's vintage camera uses your webcam to take photos. They are saved only to your Pictures folder."
+      },
+      "icon": "icon.png"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "icon.png"
+    },
+    "asarUnpack": [
+      "node_modules/get-windows/**"
+    ],
+    "icon": "icon.png",
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true
+    },
+    "npmRebuild": false
+  },
+  "dependencies": {
+    "get-windows": "^9.2.3"
+  }
+}

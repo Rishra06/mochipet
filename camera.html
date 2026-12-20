@@ -1,0 +1,1655 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Momo's vintage camera</title>
+    <style>
+      :root {
+        --body: #2f2724;
+        --body2: #3b312c;
+        --cream: #f3e6cf;
+        --muted: #b7a58c;
+        --brass: #c9a86a;
+        --red: #c8413a;
+        --line: #4a3e37;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+        background: #1e1916;
+        color: var(--cream);
+        user-select: none;
+      }
+      header {
+        display: flex;
+        gap: 6px;
+        padding: 10px 12px 0;
+      }
+      header button {
+        flex: 1;
+        padding: 8px;
+        font: inherit;
+        color: var(--muted);
+        background: transparent;
+        border: 1px solid var(--line);
+        border-bottom: 0;
+        border-radius: 10px 10px 0 0;
+        cursor: pointer;
+      }
+      header button.on {
+        color: var(--cream);
+        background: var(--body);
+        border-color: var(--body);
+      }
+      .view {
+        margin: 0 12px 12px;
+        padding: 14px;
+        background:
+          repeating-linear-gradient(
+            45deg,
+            rgba(255, 255, 255, 0.015) 0 2px,
+            rgba(0, 0, 0, 0.03) 2px 4px
+          ),
+          var(--body);
+        border-radius: 0 0 16px 16px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+
+      /* ---------- camera ---------- */
+      .plate {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        padding: 6px 12px;
+        font:
+          600 12px/1 Georgia,
+          serif;
+        letter-spacing: 3px;
+        color: #2a2420;
+        background: linear-gradient(#e9e4da, #b9b2a5 55%, #d8d2c6);
+        border-radius: 8px;
+        box-shadow: inset 0 1px 0 #fff8;
+      }
+      .plate .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--red);
+        box-shadow: 0 0 0 2px #8884;
+      }
+      #finder {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 340px;
+        overflow: hidden;
+        background: #0d0b0a;
+        border-radius: 12px;
+        box-shadow:
+          inset 0 0 0 6px #121010,
+          inset 0 0 30px #000;
+      }
+      #finder canvas,
+      #finder img {
+        display: block;
+        max-width: calc(100% - 24px);
+        max-height: calc(100% - 24px);
+        border-radius: 3px;
+      }
+      #result.developing {
+        animation: develop 3.6s ease-out;
+      }
+      @keyframes develop {
+        0% {
+          filter: brightness(1.9) saturate(0) contrast(0.5) blur(1.5px);
+          opacity: 0.45;
+        }
+        55% {
+          filter: brightness(1.15) saturate(0.6) contrast(0.9) blur(0);
+          opacity: 1;
+        }
+        100% {
+          filter: none;
+          opacity: 1;
+        }
+      }
+      #count {
+        position: absolute;
+        font:
+          700 96px/1 Georgia,
+          serif;
+        color: #fff;
+        text-shadow: 0 2px 12px #000;
+        pointer-events: none;
+      }
+      #flash {
+        position: absolute;
+        inset: 0;
+        background: #fff;
+        opacity: 0;
+        pointer-events: none;
+      }
+      #flash.go {
+        animation: flash 0.45s ease-out;
+      }
+      @keyframes flash {
+        from {
+          opacity: 1;
+        }
+        to {
+          opacity: 0;
+        }
+      }
+      #nocam {
+        position: absolute;
+        max-width: 300px;
+        text-align: center;
+        color: var(--muted);
+      }
+      .styles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+        margin: 12px 0 8px;
+      }
+      .chip {
+        padding: 4px 10px;
+        font: inherit;
+        font-size: 12.5px;
+        color: var(--cream);
+        background: var(--body2);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .chip.on {
+        color: #2a2420;
+        background: var(--brass);
+        border-color: var(--brass);
+      }
+      .opts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .opts label {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        cursor: pointer;
+      }
+      #caption {
+        width: 100%;
+        margin-top: 8px;
+        padding: 7px 10px;
+        font:
+          15px "Segoe Print",
+          "Bradley Hand",
+          cursive;
+        color: var(--cream);
+        background: var(--body2);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        outline: none;
+        user-select: text;
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 10px;
+        align-items: center;
+        margin-top: 12px;
+      }
+      .controls .left {
+        justify-self: start;
+      }
+      .controls .right {
+        justify-self: end;
+      }
+      .btn {
+        padding: 7px 12px;
+        font: inherit;
+        font-size: 13px;
+        color: var(--cream);
+        background: var(--body2);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .btn:hover,
+      .chip:hover {
+        border-color: var(--brass);
+      }
+      #shutter {
+        width: 68px;
+        height: 68px;
+        border: 5px solid #d9d2c5;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #ef6a60, var(--red) 60%, #8e2a24);
+        box-shadow: 0 3px 0 #0007;
+        cursor: pointer;
+      }
+      #shutter:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #0007;
+      }
+      #shutter:disabled {
+        filter: grayscale(0.8);
+        cursor: default;
+      }
+      #status {
+        min-height: 20px;
+        margin-top: 8px;
+        font-size: 13px;
+        text-align: center;
+        color: var(--muted);
+      }
+
+      /* ---------- album ---------- */
+      .bar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .bar .grow {
+        flex: 1;
+        color: var(--muted);
+      }
+      #grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 14px;
+        max-height: calc(100vh - 150px);
+        padding: 4px;
+        overflow-y: auto;
+      }
+      .card {
+        padding: 7px 7px 10px;
+        background: #fbf8f1;
+        border-radius: 2px;
+        box-shadow: 0 3px 8px #0008;
+        cursor: pointer;
+        transition: transform 0.15s;
+      }
+      .card:nth-child(odd) {
+        transform: rotate(-1.2deg);
+      }
+      .card:nth-child(even) {
+        transform: rotate(1deg);
+      }
+      .card:hover {
+        transform: rotate(0) scale(1.04);
+      }
+      .card img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+        background: #ddd;
+      }
+      .card span {
+        display: block;
+        margin-top: 6px;
+        font:
+          12px "Segoe Print",
+          "Bradley Hand",
+          cursive;
+        color: #4a4038;
+        text-align: center;
+      }
+      #empty {
+        padding: 40px 10px;
+        text-align: center;
+        color: var(--muted);
+      }
+      #viewer {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 16px;
+        background: #000d;
+      }
+      #viewer img {
+        max-width: 100%;
+        max-height: calc(100vh - 110px);
+        box-shadow: 0 6px 24px #000;
+      }
+      #viewer .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+      }
+      .btn.danger {
+        color: #ffb3ad;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <button id="tab-camera">📷 Camera</button>
+      <button id="tab-album">🖼️ Album</button>
+    </header>
+
+    <section class="view" id="view-camera">
+      <div class="plate"><span>MOMO-FLEX · 1926</span><span class="dot"></span></div>
+      <div id="finder">
+        <canvas id="preview"></canvas>
+        <img id="result" hidden alt="Your photo" />
+        <div id="nocam" hidden>
+          No camera found 🥺<br />You can still add photos from your computer.
+        </div>
+        <div id="count" hidden></div>
+        <div id="flash"></div>
+      </div>
+
+      <div class="styles" id="styles"></div>
+      <div class="opts">
+        <label><input type="checkbox" id="opt-momo" /> 🌻 Momo in the photo</label>
+        <label><input type="checkbox" id="opt-timer" /> ⏱️ 10 s self-timer</label>
+      </div>
+      <input id="caption" maxlength="40" placeholder="Write a caption…" />
+
+      <div class="controls">
+        <button class="btn left" id="import" title="Give your own pictures a vintage look">
+          🖼️ Add from computer
+        </button>
+        <button id="shutter" title="Take a photo (Space)"></button>
+        <div class="right">
+          <button class="btn" id="again" hidden>📷 Take another</button>
+          <button class="btn" id="copy-last" hidden>📋 Copy</button>
+        </div>
+      </div>
+      <div id="status"></div>
+      <video id="video" playsinline muted hidden></video>
+    </section>
+
+    <section class="view" id="view-album" hidden>
+      <div class="bar">
+        <span class="grow" id="album-count"></span>
+        <button class="btn" id="album-add">➕ Add from computer</button>
+        <button class="btn" id="album-folder">📂 Open folder</button>
+      </div>
+      <div id="grid"></div>
+      <div id="empty" hidden>No photos yet. Take one in the Camera tab! 📷</div>
+    </section>
+
+    <div id="viewer" hidden>
+      <img id="viewer-img" alt="" />
+      <div class="row">
+        <button class="btn" id="v-open">🔍 Open</button>
+        <button class="btn" id="v-copy">📋 Copy</button>
+        <button class="btn" id="v-folder">📂 Show in folder</button>
+        <button class="btn danger" id="v-delete">🗑️ Delete</button>
+        <button class="btn" id="v-close">✖ Close</button>
+      </div>
+    </div>
+
+    <script>
+      const { ipcRenderer } = require("electron");
+      const $ = (id) => document.getElementById(id);
+
+      // ---------------------------------------------------------------
+      // Vintage styles. w/h = size of the photo itself (the frame is added
+      // around it). Everything is drawn here with a canvas; nothing is uploaded.
+      //
+      // grade: the film's colour, done pixel by pixel
+      //   mono  [r, g, b]   black & white mix (like a colour filter on the lens)
+      //   duo   {dark, light} tone a mono picture between two colours
+      //   sat               colour strength (1 = unchanged)
+      //   shadows/highlights [r, g, b] tint added to dark / bright parts
+      //   curve / r / g / b  tone curves: [[in, out], ...] from 0 to 255
+      //   shift             colour fringing (VHS), as a share of the width
+      // ---------------------------------------------------------------
+      const STYLES = {
+        polaroid: {
+          label: "Polaroid",
+          w: 1000,
+          h: 1000,
+          grade: {
+            sat: 0.8,
+            shadows: [-2, 10, 16],
+            highlights: [16, 6, -12],
+            curve: [[0, 30], [64, 76], [128, 138], [200, 206], [255, 238]],
+          },
+          glow: { tint: "#ffe9cc", amount: 0.22 },
+          vignette: 0.3,
+          grain: 0.08,
+          frame: "polaroid",
+          caption: true,
+        },
+        film35: {
+          label: "Film 400",
+          w: 1500,
+          h: 1000,
+          grade: {
+            sat: 0.92,
+            shadows: [-4, 2, 8],
+            highlights: [12, 5, -8],
+            curve: [[0, 16], [60, 64], [128, 136], [200, 212], [255, 246]],
+            r: [[0, 0], [128, 134], [255, 255]],
+          },
+          glow: { tint: "#ffd9b0", amount: 0.14 },
+          vignette: 0.22,
+          grain: 0.13,
+          frame: "film35",
+        },
+        slide: {
+          label: "Slide film",
+          w: 1200,
+          h: 800,
+          grade: {
+            sat: 1.28,
+            shadows: [0, -2, 8],
+            curve: [[0, 0], [50, 36], [128, 128], [200, 216], [255, 252]],
+            r: [[0, 0], [128, 138], [255, 255]],
+            b: [[0, 8], [128, 120], [255, 238]],
+          },
+          vignette: 0.28,
+          grain: 0.06,
+          frame: "slide",
+        },
+        film70: {
+          label: "70s film",
+          w: 1500,
+          h: 1000,
+          grade: {
+            sat: 1.1,
+            shadows: [12, 2, -14],
+            highlights: [24, 10, -20],
+            curve: [[0, 32], [80, 88], [160, 170], [255, 234]],
+            g: [[0, 0], [128, 131], [255, 250]],
+          },
+          leaks: [{ x: 0.97, y: 0.1, r: 0.55, color: "255, 130, 40", a: 0.6 }],
+          date: true,
+          vignette: 0.3,
+          grain: 0.11,
+          frame: "border",
+          border: "#f7f3ea",
+          pad: 50,
+        },
+        super8: {
+          label: "Super 8",
+          w: 1200,
+          h: 900,
+          grade: {
+            sat: 1.05,
+            shadows: [10, 0, -12],
+            highlights: [20, 6, -16],
+            curve: [[0, 24], [70, 64], [150, 162], [255, 236]],
+          },
+          leaks: [{ x: 0.02, y: 0.55, r: 0.45, color: "255, 90, 30", a: 0.45 }],
+          soft: 0.3,
+          flicker: 0.06,
+          vignette: 0.55,
+          grain: 0.22,
+          grainSize: 1.7,
+          frame: "super8",
+          momoAt: [0.06, 0.95],
+        },
+        vhs: {
+          label: "VHS '90s",
+          w: 1280,
+          h: 960,
+          grade: {
+            sat: 0.78,
+            shadows: [0, 4, 12],
+            highlights: [6, 0, 12],
+            curve: [[0, 18], [128, 132], [255, 234]],
+            shift: 0.004,
+          },
+          soft: 0.35,
+          grain: 0.07,
+          vhs: true,
+          frame: "none",
+        },
+        lomo: {
+          label: "Lomo",
+          w: 1200,
+          h: 1200,
+          grade: {
+            sat: 1.35,
+            shadows: [-8, 0, 30],
+            highlights: [18, 22, -26],
+            curve: [[0, 0], [64, 38], [128, 128], [192, 222], [255, 255]],
+          },
+          vignette: 0.85,
+          grain: 0.08,
+          frame: "border",
+          border: "#ffffff",
+          pad: 34,
+        },
+        night: {
+          label: "Night film",
+          w: 1500,
+          h: 1000,
+          grade: {
+            sat: 1.05,
+            shadows: [-12, 6, 20],
+            highlights: [8, 4, 0],
+            curve: [[0, 8], [70, 62], [160, 172], [255, 250]],
+          },
+          glow: { tint: "#ff3a1a", amount: 0.8, threshold: true },
+          vignette: 0.35,
+          grain: 0.11,
+          frame: "border",
+          border: "#111111",
+          pad: 36,
+        },
+        bw: {
+          label: "Black & white",
+          w: 1200,
+          h: 900,
+          grade: {
+            mono: [0.45, 0.45, 0.1],
+            curve: [[0, 6], [60, 46], [128, 128], [200, 216], [255, 250]],
+          },
+          vignette: 0.4,
+          grain: 0.17,
+          frame: "border",
+          border: "#ffffff",
+          pad: 42,
+        },
+        sepia: {
+          label: "1920s sepia",
+          w: 1200,
+          h: 900,
+          grade: {
+            mono: [0.35, 0.5, 0.15],
+            duo: { dark: [38, 22, 10], light: [240, 216, 172] },
+            curve: [[0, 10], [128, 122], [255, 238]],
+          },
+          flicker: 0.05,
+          scratches: true,
+          vignette: 0.7,
+          grain: 0.18,
+          frame: "border",
+          border: "#e9dcc0",
+          pad: 46,
+        },
+        daguerreo: {
+          label: "1850s silver",
+          w: 900,
+          h: 1100,
+          grade: {
+            mono: [0.3, 0.55, 0.15],
+            duo: { dark: [16, 20, 26], light: [216, 222, 224] },
+            curve: [[0, 22], [90, 80], [180, 198], [255, 238]],
+          },
+          soft: 0.45,
+          scratches: true,
+          vignette: 0.6,
+          grain: 0.12,
+          frame: "oval",
+          momoAt: [0.2, 0.86],
+        },
+        cyanotype: {
+          label: "Cyanotype",
+          w: 1100,
+          h: 1100,
+          grade: {
+            mono: [0.3, 0.55, 0.15],
+            duo: { dark: [10, 42, 96], light: [228, 236, 244] },
+            curve: [[0, 0], [100, 78], [200, 222], [255, 255]],
+          },
+          vignette: 0.25,
+          grain: 0.1,
+          frame: "cyanotype",
+          momoAt: [0.07, 0.93],
+        },
+        strip: {
+          label: "Photo strip",
+          w: 600,
+          h: 450,
+          grade: {
+            mono: [0.33, 0.5, 0.17],
+            curve: [[0, 10], [64, 54], [128, 130], [200, 212], [255, 248]],
+          },
+          vignette: 0.3,
+          grain: 0.1,
+          shots: 4,
+          frame: "strip",
+          caption: true,
+        },
+      };
+
+      // Film grain: one tile of random grey noise, reused everywhere.
+      const noise = document.createElement("canvas");
+      noise.width = noise.height = 256;
+      {
+        const c = noise.getContext("2d");
+        const d = c.createImageData(256, 256);
+        for (let i = 0; i < d.data.length; i += 4) {
+          const v = Math.random() * 255;
+          d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
+          d.data[i + 3] = 255;
+        }
+        c.putImageData(d, 0, 0);
+      }
+
+      // Momo herself (the same pixel art as on the desktop and in the games).
+      const SPRITE = [
+        ["#17171d", [[8,1,8,1],[6,2,12,1],[5,3,14,1],[4,4,16,1],[3,5,18,1],[3,6,18,1],[2,7,20,12],[2,19,20,1],[1,20,22,2],[2,22,20,1],[3,23,18,1],[4,24,16,1],[5,25,14,1],[1,7,3,5],[0,6,2,3]]],
+        ["#e53b58", [[0,5,2,2],[2,6,2,2],[1,8,2,1]]],
+        ["#fff6e8", [[8,3,8,1],[6,4,12,3],[5,7,14,6],[7,13,10,2]]],
+        ["#e9a8c9", [[8,4,2,2],[14,4,2,2],[7,7,2,3],[15,7,2,3],[10,12,4,1]]],
+        ["#17171d", [[9,7,1,3],[14,7,1,3],[11,11,2,1]]],
+        ["#f04460", [[9,16,2,1],[13,16,2,1],[8,17,8,2],[9,19,6,1],[10,20,4,1],[11,21,2,1]]],
+        ["#477b43", [[17,13,1,5]]],
+        ["#67944c", [[16,16,2,1]]],
+        ["#ffca42", [[17,10,2,1],[16,11,1,2],[19,11,1,2],[17,13,2,1],[15,12,1,1],[20,12,1,1]]],
+        ["#7a4828", [[17,11,2,2]]],
+        ["#9b6030", [[18,11,1,1]]],
+      ];
+
+      function drawMomo(ctx, left, bottom, scale) {
+        const top = bottom - 26 * scale;
+        for (const [color, rects] of SPRITE) {
+          ctx.fillStyle = color;
+          for (const [x, y, w, h] of rects) {
+            ctx.fillRect(left + x * scale, top + (y - 1) * scale, w * scale, h * scale);
+          }
+        }
+      }
+
+      // ---------------------------------------------------------------
+      // Drawing helpers
+      // ---------------------------------------------------------------
+      const pool = {};
+      function canvas(w, h, name) {
+        let c = name && pool[name];
+        if (!c) {
+          c = document.createElement("canvas");
+          c.getContext("2d", { willReadFrequently: true });
+          if (name) pool[name] = c;
+        }
+        if (c.width !== w) c.width = w;
+        if (c.height !== h) c.height = h;
+        return c;
+      }
+      const ctx2d = (c) => c.getContext("2d", { willReadFrequently: true });
+
+      // Fill w x h with the source, cropping what doesn't fit.
+      function drawCover(ctx, src, sw, sh, w, h, mirror) {
+        const s = Math.max(w / sw, h / sh);
+        const dw = sw * s;
+        const dh = sh * s;
+        ctx.save();
+        if (mirror) {
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        ctx.restore();
+      }
+
+      const pad2 = (n) => String(n).padStart(2, "0");
+      function dateStamp() {
+        const d = new Date();
+        return "'" + String(d.getFullYear()).slice(2) + " " + pad2(d.getMonth() + 1) + " " + pad2(d.getDate());
+      }
+
+      // A tone curve -> lookup table (smoothed, so the curve has no corners).
+      function curveTable(points) {
+        const t = new Float32Array(256);
+        let j = 0;
+        for (let x = 0; x < 256; x++) {
+          while (j < points.length - 2 && x > points[j + 1][0]) j++;
+          const [x0, y0] = points[j];
+          const [x1, y1] = points[j + 1];
+          const k = x1 === x0 ? 0 : Math.min(1, Math.max(0, (x - x0) / (x1 - x0)));
+          t[x] = y0 + (y1 - y0) * k;
+        }
+        for (let pass = 0; pass < 4; pass++) {
+          for (let x = 1; x < 255; x++) t[x] = (t[x - 1] + t[x] * 2 + t[x + 1]) / 4;
+        }
+        return t;
+      }
+
+      const LINEAR = [[0, 0], [255, 255]];
+      const tableCache = new Map();
+      function tablesFor(g) {
+        let hit = tableCache.get(g);
+        if (hit) return hit;
+        const all = curveTable(g.curve || LINEAR);
+        const make = (pts) => {
+          const ch = curveTable(pts || LINEAR);
+          const out = new Uint8ClampedArray(256);
+          for (let x = 0; x < 256; x++) out[x] = ch[Math.round(all[x])];
+          return out;
+        };
+        hit = { r: make(g.r), g: make(g.g), b: make(g.b) };
+        tableCache.set(g, hit);
+        return hit;
+      }
+
+      // The film's colour, pixel by pixel.
+      function applyGrade(c, w, h, g) {
+        const img = c.getImageData(0, 0, w, h);
+        const d = img.data;
+
+        if (g.shift) {
+          // colour fringing: red slips left, blue slips right
+          const s = Math.max(1, Math.round(w * g.shift));
+          const src = d.slice();
+          for (let y = 0; y < h; y++) {
+            const row = y * w * 4;
+            for (let x = 0; x < w; x++) {
+              const i = row + x * 4;
+              d[i] = src[row + Math.max(0, x - s) * 4];
+              d[i + 2] = src[row + Math.min(w - 1, x + s) * 4 + 2];
+            }
+          }
+        }
+
+        const T = tablesFor(g);
+        const sat = g.sat === undefined ? 1 : g.sat;
+        const mono = g.mono;
+        const duo = g.duo;
+        const sh = g.shadows || [0, 0, 0];
+        const hi = g.highlights || [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) {
+          let r = d[i];
+          let gg = d[i + 1];
+          let b = d[i + 2];
+          const l = 0.299 * r + 0.587 * gg + 0.114 * b;
+          if (mono) {
+            const m = mono[0] * r + mono[1] * gg + mono[2] * b;
+            if (duo) {
+              const v = m / 255;
+              r = duo.dark[0] + (duo.light[0] - duo.dark[0]) * v;
+              gg = duo.dark[1] + (duo.light[1] - duo.dark[1]) * v;
+              b = duo.dark[2] + (duo.light[2] - duo.dark[2]) * v;
+            } else {
+              r = gg = b = m;
+            }
+          } else if (sat !== 1) {
+            r = l + (r - l) * sat;
+            gg = l + (gg - l) * sat;
+            b = l + (b - l) * sat;
+          }
+          const t = l / 255;
+          const s = 1 - t;
+          r += sh[0] * s + hi[0] * t;
+          gg += sh[1] * s + hi[1] * t;
+          b += sh[2] * s + hi[2] * t;
+          d[i] = T.r[r < 0 ? 0 : r > 255 ? 255 : r | 0];
+          d[i + 1] = T.g[gg < 0 ? 0 : gg > 255 ? 255 : gg | 0];
+          d[i + 2] = T.b[b < 0 ? 0 : b > 255 ? 255 : b | 0];
+        }
+        c.putImageData(img, 0, 0);
+      }
+
+      // Bright parts bleed a soft glow (threshold: only the brightest, like
+      // the red halo around lights on night film).
+      function glow(c, src, w, h, opts, poolName) {
+        const s = canvas(Math.ceil(w / 6), Math.ceil(h / 6), poolName);
+        const x = ctx2d(s);
+        x.clearRect(0, 0, s.width, s.height);
+        // threshold: only near-white spots (lamps, the sun) glow, not a bright sky
+        x.filter = opts.threshold
+          ? "grayscale(1) brightness(0.55) contrast(12)"
+          : "grayscale(1) contrast(2) brightness(0.9)";
+        x.drawImage(src, 0, 0, s.width, s.height);
+        x.filter = "none";
+        x.globalCompositeOperation = "multiply";
+        x.fillStyle = opts.tint;
+        x.fillRect(0, 0, s.width, s.height);
+        x.globalCompositeOperation = "source-over";
+        c.save();
+        c.globalCompositeOperation = "screen";
+        c.globalAlpha = opts.amount;
+        c.filter = "blur(" + Math.max(2, Math.round(w / 90)) + "px)";
+        c.drawImage(s, 0, 0, w, h);
+        c.restore();
+      }
+
+      // Soft focus: a blurred copy mixed over the picture.
+      function soften(c, src, w, h, amount, poolName) {
+        const s = canvas(Math.ceil(w / 4), Math.ceil(h / 4), poolName);
+        const x = ctx2d(s);
+        x.drawImage(src, 0, 0, s.width, s.height);
+        c.save();
+        c.globalAlpha = amount;
+        c.filter = "blur(" + Math.max(1, Math.round(w / 400)) + "px)";
+        c.drawImage(s, 0, 0, w, h);
+        c.restore();
+      }
+
+      function grain(c, w, h, amount, size) {
+        const p = c.createPattern(noise, "repeat");
+        const gs = Math.max(1, w / 600) * (size || 1);
+        p.setTransform(new DOMMatrix().translate(Math.random() * 256, Math.random() * 256).scale(gs));
+        c.save();
+        c.globalCompositeOperation = "overlay";
+        c.globalAlpha = Math.min(1, amount * 1.6);
+        c.fillStyle = p;
+        c.fillRect(0, 0, w, h);
+        c.restore();
+      }
+
+      function vignette(c, w, h, amount) {
+        const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) / 2);
+        g.addColorStop(0, "rgba(0, 0, 0, 0)");
+        g.addColorStop(1, "rgba(0, 0, 0, " + amount + ")");
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+      }
+
+      function scratches(c, w, h) {
+        const lw = Math.max(1, w / 700);
+        for (let i = 0; i < 3; i++) {
+          const x = Math.random() * w;
+          c.strokeStyle = "rgba(255, 245, 220, " + (0.12 + Math.random() * 0.25) + ")";
+          c.lineWidth = lw;
+          c.beginPath();
+          c.moveTo(x, Math.random() * h * 0.3);
+          c.lineTo(x + (Math.random() - 0.5) * w * 0.03, h * (0.6 + Math.random() * 0.4));
+          c.stroke();
+        }
+        for (let i = 0; i < 14; i++) {
+          c.fillStyle = Math.random() < 0.5 ? "rgba(30, 20, 10, 0.5)" : "rgba(255, 250, 235, 0.45)";
+          const s = lw * (1 + Math.random() * 2);
+          c.fillRect(Math.random() * w, Math.random() * h, s, s);
+        }
+      }
+
+      // VHS tape: scanlines, a little tracking noise and the on-screen text.
+      function vhsLook(c, w, h) {
+        const k = Math.max(1, Math.round(h / 360));
+        c.fillStyle = "rgba(0, 0, 0, 0.16)";
+        for (let y = 0; y < h; y += 3 * k) c.fillRect(0, y, w, k);
+        c.save();
+        c.globalCompositeOperation = "screen";
+        for (let i = 0; i < 2; i++) {
+          const y = h * (0.8 + Math.random() * 0.17);
+          c.globalAlpha = 0.18 + Math.random() * 0.15;
+          c.drawImage(noise, 0, Math.random() * 250, 256, 3, -Math.random() * w * 0.1, y, w * 1.2, 6 * k);
+        }
+        c.restore();
+
+        const d = new Date();
+        const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+        const size = Math.round(h * 0.05);
+        c.save();
+        c.font = "bold " + size + 'px Consolas, "Courier New", monospace';
+        c.fillStyle = "#f4f4f4";
+        c.shadowColor = "rgba(0, 0, 0, 0.8)";
+        c.shadowOffsetX = c.shadowOffsetY = Math.max(1, size / 12);
+        c.textAlign = "left";
+        c.fillText("PLAY ▶", w * 0.05, h * 0.1);
+        const hr = d.getHours();
+        c.fillText((hr < 12 ? "AM " : "PM ") + ((hr % 12) || 12) + ":" + pad2(d.getMinutes()), w * 0.05, h * 0.86);
+        c.fillText(months[d.getMonth()] + ". " + pad2(d.getDate()) + " " + d.getFullYear(), w * 0.05, h * 0.93);
+        c.textAlign = "right";
+        c.fillText("SP", w * 0.95, h * 0.1);
+        c.restore();
+      }
+
+      // ---------------------------------------------------------------
+      // One photo in a style. frame = { src, sw, sh, mirror }.
+      // pooled: reuse canvases (live preview), otherwise fresh ones.
+      // ---------------------------------------------------------------
+      function styled(frame, key, w, h, pooled) {
+        const st = STYLES[key];
+        const P = (n) => (pooled ? n : null);
+
+        const raw = canvas(w, h, P("raw"));
+        const r = ctx2d(raw);
+        r.clearRect(0, 0, w, h);
+        drawCover(r, frame.src, frame.sw, frame.sh, w, h, frame.mirror);
+        if (momoOn) {
+          // momoAt: where she stands, for frames that cut off the corners
+          const [mx, my] = st.momoAt || [0.03, 0.97];
+          const scale = Math.max(2, Math.round(Math.min(w, h) / 115));
+          drawMomo(r, Math.round(w * mx), Math.round(h * my), scale);
+        }
+
+        const out = canvas(w, h, P("out"));
+        const c = ctx2d(out);
+        c.save();
+        c.clearRect(0, 0, w, h);
+        if (st.flicker) c.filter = "brightness(" + (1 + (Math.random() - 0.5) * 2 * st.flicker) + ")";
+        c.drawImage(raw, 0, 0);
+        c.filter = "none";
+        if (st.grade) applyGrade(c, w, h, st.grade);
+
+        for (const L of st.leaks || []) {
+          c.globalCompositeOperation = "screen";
+          const g = c.createRadialGradient(w * L.x, h * L.y, 0, w * L.x, h * L.y, w * L.r);
+          g.addColorStop(0, "rgba(" + L.color + ", " + L.a + ")");
+          g.addColorStop(0.45, "rgba(" + L.color + ", " + L.a / 3 + ")");
+          g.addColorStop(1, "rgba(" + L.color + ", 0)");
+          c.fillStyle = g;
+          c.fillRect(0, 0, w, h);
+        }
+        c.globalCompositeOperation = "source-over";
+
+        if (st.soft) soften(c, out, w, h, st.soft, P("soft"));
+        if (st.glow) glow(c, out, w, h, st.glow, P("glow"));
+
+        if (st.date) {
+          const size = Math.round(h * 0.055);
+          c.font = "bold " + size + 'px "Courier New", monospace';
+          c.textAlign = "right";
+          c.fillStyle = "#ff9a2e";
+          c.shadowColor = "rgba(255, 110, 0, 0.9)";
+          c.shadowBlur = size * 0.35;
+          c.fillText(dateStamp(), w * 0.95, h * 0.93);
+          c.shadowBlur = 0;
+        }
+        if (st.grain) grain(c, w, h, st.grain, st.grainSize);
+        if (st.scratches) scratches(c, w, h);
+        if (st.vignette) vignette(c, w, h, st.vignette);
+        if (st.vhs) vhsLook(c, w, h);
+        c.restore();
+        return out;
+      }
+
+      function fitText(c, text, maxWidth, size, family) {
+        let s = size;
+        do {
+          c.font = s + "px " + family;
+          s -= 2;
+        } while (c.measureText(text).width > maxWidth && s > 12);
+      }
+
+      const HAND = '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
+      const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+      // A little paper texture for the frames.
+      function paper(c, w, h, strength) {
+        c.save();
+        c.globalCompositeOperation = "multiply";
+        c.globalAlpha = strength || 0.05;
+        c.fillStyle = c.createPattern(noise, "repeat");
+        c.fillRect(0, 0, w, h);
+        c.restore();
+      }
+
+      function roundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.roundRect(x, y, w, h, r);
+      }
+
+      // ---------------------------------------------------------------
+      // The finished picture: photo(s) plus its frame.
+      // ---------------------------------------------------------------
+      function compose(key, frames, caption) {
+        const st = STYLES[key];
+        const photo = () => styled(frames[0], key, st.w, st.h);
+        const W = st.w;
+        const H = st.h;
+
+        if (st.frame === "polaroid") {
+          const side = 56;
+          const bottom = 280;
+          const out = canvas(W + side * 2, H + side + bottom);
+          const c = ctx2d(out);
+          c.fillStyle = "#fbf8f1";
+          c.fillRect(0, 0, out.width, out.height);
+          paper(c, out.width, out.height);
+          c.drawImage(photo(), side, side);
+          c.strokeStyle = "rgba(0, 0, 0, 0.12)";
+          c.strokeRect(side + 0.5, side + 0.5, W - 1, H - 1);
+          if (caption) {
+            c.fillStyle = "#2d2a32";
+            c.textAlign = "center";
+            c.textBaseline = "middle";
+            fitText(c, caption, W - 40, 70, HAND);
+            c.fillText(caption, out.width / 2, side + H + bottom / 2);
+          }
+          return out;
+        }
+
+        if (st.frame === "strip") {
+          const m = 32;
+          const foot = 140;
+          const n = frames.length;
+          const out = canvas(W + m * 2, n * H + (n + 1) * m + foot);
+          const c = ctx2d(out);
+          c.fillStyle = "#f4f1ea";
+          c.fillRect(0, 0, out.width, out.height);
+          paper(c, out.width, out.height);
+          frames.forEach((f, i) => c.drawImage(styled(f, key, W, H), m, m + i * (H + m)));
+          c.fillStyle = "#2b2b2b";
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          const text = (caption || "MOMO PHOTO BOOTH").toUpperCase();
+          fitText(c, text, W - 20, 40, '"Courier New", monospace');
+          c.fillText(text, out.width / 2, out.height - foot / 2 - 14);
+          c.font = '24px "Courier New", monospace';
+          c.fillStyle = "#777";
+          c.fillText(new Date().toLocaleDateString(), out.width / 2, out.height - foot / 2 + 28);
+          return out;
+        }
+
+        if (st.frame === "film35") {
+          // a frame cut from a strip of 35 mm film, sprocket holes and all
+          const band = Math.round(H * 0.17);
+          const side = Math.round(W * 0.025);
+          const out = canvas(W + side * 2, H + band * 2);
+          const c = ctx2d(out);
+          c.fillStyle = "#15110e";
+          c.fillRect(0, 0, out.width, out.height);
+          c.drawImage(photo(), side, band);
+          const holes = 14;
+          const hw = out.width / holes;
+          const holeW = hw * 0.5;
+          const holeH = band * 0.34;
+          c.fillStyle = "#efe8db";
+          for (let i = 0; i < holes; i++) {
+            const x = i * hw + (hw - holeW) / 2;
+            roundRect(c, x, band * 0.18, holeW, holeH, holeH * 0.2);
+            c.fill();
+            roundRect(c, x, out.height - band * 0.18 - holeH, holeW, holeH, holeH * 0.2);
+            c.fill();
+          }
+          const n = 1 + Math.floor(Math.random() * 36);
+          c.fillStyle = "#e8902a";
+          c.font = "bold " + Math.round(band * 0.2) + 'px "Courier New", monospace';
+          c.textBaseline = "middle";
+          c.textAlign = "left";
+          c.fillText("MOMO 400", side * 2, band * 0.78);
+          c.textAlign = "right";
+          c.fillText("◂ " + n + "   " + n + "A", out.width - side * 2, out.height - band * 0.78);
+          return out;
+        }
+
+        if (st.frame === "slide") {
+          // a cardboard slide mount
+          const pad = Math.round(W * 0.14);
+          const size = W + pad * 2;
+          const out = canvas(size, size);
+          const c = ctx2d(out);
+          const g = c.createLinearGradient(0, 0, size, size);
+          g.addColorStop(0, "#f6f3ea");
+          g.addColorStop(1, "#e4dfd2");
+          c.fillStyle = g;
+          c.fillRect(0, 0, size, size);
+          paper(c, size, size, 0.08);
+          const y = (size - H) / 2;
+          c.save();
+          roundRect(c, pad, y, W, H, W * 0.015);
+          c.clip();
+          c.drawImage(photo(), pad, y);
+          c.restore();
+          roundRect(c, pad, y, W, H, W * 0.015);
+          c.strokeStyle = "rgba(0, 0, 0, 0.3)";
+          c.lineWidth = 3;
+          c.stroke();
+          const d = new Date();
+          c.fillStyle = "#6b6458";
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.font = "bold " + Math.round(pad * 0.2) + "px Arial, sans-serif";
+          c.fillText("M O M O   C H R O M E", size / 2, y / 2);
+          c.font = Math.round(pad * 0.18) + "px Arial, sans-serif";
+          c.fillText(MONTHS[d.getMonth()] + " · '" + String(d.getFullYear()).slice(2), size / 2, size - y / 2);
+          return out;
+        }
+
+        if (st.frame === "oval") {
+          // an old photo case: brass mat with an oval window
+          const pad = Math.round(W * 0.13);
+          const out = canvas(W + pad * 2, H + pad * 2);
+          const c = ctx2d(out);
+          const bg = c.createLinearGradient(0, 0, 0, out.height);
+          bg.addColorStop(0, "#3b2617");
+          bg.addColorStop(1, "#1c120b");
+          c.fillStyle = bg;
+          c.fillRect(0, 0, out.width, out.height);
+          const inset = pad * 0.35;
+          const brass = c.createLinearGradient(0, 0, out.width, out.height);
+          brass.addColorStop(0, "#9c7a32");
+          brass.addColorStop(0.35, "#f1d58a");
+          brass.addColorStop(0.6, "#b8913f");
+          brass.addColorStop(1, "#7d5f22");
+          c.fillStyle = brass;
+          c.fillRect(inset, inset, out.width - inset * 2, out.height - inset * 2);
+          const cx = out.width / 2;
+          const cy = out.height / 2;
+          c.save();
+          c.beginPath();
+          c.ellipse(cx, cy, W / 2, H / 2, 0, 0, Math.PI * 2);
+          c.clip();
+          c.drawImage(photo(), pad, pad);
+          c.restore();
+          c.beginPath();
+          c.ellipse(cx, cy, W / 2, H / 2, 0, 0, Math.PI * 2);
+          c.strokeStyle = "rgba(60, 40, 10, 0.7)";
+          c.lineWidth = 6;
+          c.stroke();
+          c.beginPath();
+          c.ellipse(cx, cy, W / 2 + 14, H / 2 + 14, 0, 0, Math.PI * 2);
+          c.strokeStyle = "rgba(255, 240, 200, 0.5)";
+          c.lineWidth = 4;
+          c.stroke();
+          return out;
+        }
+
+        if (st.frame === "super8") {
+          // the rounded film gate of a home-movie camera
+          const pad = Math.round(W * 0.05);
+          const out = canvas(W + pad * 2, H + pad * 2);
+          const c = ctx2d(out);
+          c.fillStyle = "#070605";
+          c.fillRect(0, 0, out.width, out.height);
+          c.save();
+          roundRect(c, pad, pad, W, H, W * 0.06);
+          c.clip();
+          c.drawImage(photo(), pad, pad);
+          c.restore();
+          return out;
+        }
+
+        if (st.frame === "cyanotype") {
+          // brushed-on blue print on watercolour paper
+          const pad = Math.round(W * 0.11);
+          const out = canvas(W + pad * 2, H + pad * 2);
+          const c = ctx2d(out);
+          c.fillStyle = "#f5f1e6";
+          c.fillRect(0, 0, out.width, out.height);
+          paper(c, out.width, out.height, 0.12);
+          const j = pad * 0.22;
+          const jit = () => (Math.random() - 0.5) * 2 * j;
+          const step = 28;
+          c.save();
+          c.beginPath();
+          c.moveTo(pad + jit(), pad + jit());
+          for (let x = pad; x <= pad + W; x += step) c.lineTo(x, pad + jit());
+          for (let y = pad; y <= pad + H; y += step) c.lineTo(pad + W + jit(), y);
+          for (let x = pad + W; x >= pad; x -= step) c.lineTo(x, pad + H + jit());
+          for (let y = pad + H; y >= pad; y -= step) c.lineTo(pad + jit(), y);
+          c.closePath();
+          c.clip();
+          c.drawImage(photo(), pad, pad);
+          c.restore();
+          // a few brush strokes that ran past the edge
+          c.strokeStyle = "rgba(16, 52, 110, 0.35)";
+          c.lineCap = "round";
+          for (let i = 0; i < 6; i++) {
+            const top = Math.random() < 0.5;
+            const x = pad + Math.random() * W;
+            const y = top ? pad : pad + H;
+            c.lineWidth = 6 + Math.random() * 14;
+            c.beginPath();
+            c.moveTo(x, y);
+            c.lineTo(x + (Math.random() - 0.5) * 80, y + (top ? -1 : 1) * (20 + Math.random() * pad * 0.6));
+            c.stroke();
+          }
+          return out;
+        }
+
+        if (st.frame === "border") {
+          const p = st.pad;
+          const out = canvas(W + p * 2, H + p * 2);
+          const c = ctx2d(out);
+          c.fillStyle = st.border;
+          c.fillRect(0, 0, out.width, out.height);
+          paper(c, out.width, out.height);
+          c.drawImage(photo(), p, p);
+          return out;
+        }
+
+        return photo(); // no frame (VHS)
+      }
+
+      // ---------------------------------------------------------------
+      // Camera
+      // ---------------------------------------------------------------
+      const video = $("video");
+      const preview = $("preview");
+      const pctx = preview.getContext("2d");
+      const result = $("result");
+      const status = $("status");
+      const shutter = $("shutter");
+      const captionEl = $("caption");
+
+      let stream = null;
+      let tab = "camera";
+      let busy = false;
+      let showingResult = false;
+      let lastSaved = null;
+      let frameSkip = 0;
+
+      let style = localStorage.getItem("cam-style") || "polaroid";
+      if (!STYLES[style]) style = "polaroid";
+      let momoOn = localStorage.getItem("cam-momo") !== "0";
+      let timerOn = localStorage.getItem("cam-timer") === "1";
+      $("opt-momo").checked = momoOn;
+      $("opt-timer").checked = timerOn;
+
+      // camGen goes up whenever the camera is stopped, so a start that was
+      // still waiting for the webcam knows it is no longer wanted.
+      let camGen = 0;
+      let starting = false;
+
+      async function startCamera() {
+        if (stream || starting) return;
+        starting = true;
+        const gen = camGen;
+        try {
+          const s = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 1920 }, height: { ideal: 1080 } },
+            audio: false,
+          });
+          if (gen !== camGen || tab !== "camera") {
+            s.getTracks().forEach((t) => t.stop()); // switched away meanwhile
+            return;
+          }
+          stream = s;
+          // unplugged, or another app took the webcam
+          s.getVideoTracks().forEach((t) => t.addEventListener("ended", cameraLost));
+          video.srcObject = s;
+          await video.play();
+          $("nocam").hidden = true;
+        } catch (error) {
+          console.warn("No camera:", error);
+          if (gen === camGen) {
+            releaseStream(); // not stopCamera(): that would count as "cancelled" and retry forever
+            $("nocam").hidden = false;
+          }
+        } finally {
+          starting = false;
+          // cancelled while waiting, but you're back on the Camera tab: start again
+          if (gen !== camGen && !stream && tab === "camera") startCamera();
+          updateButtons();
+        }
+      }
+
+      function releaseStream() {
+        if (stream) stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+        video.srcObject = null;
+      }
+
+      function stopCamera() {
+        camGen++;
+        releaseStream();
+      }
+
+      function cameraLost() {
+        stopCamera();
+        $("nocam").hidden = false;
+        updateButtons();
+      }
+
+      function liveFrame() {
+        return { src: video, sw: video.videoWidth, sh: video.videoHeight, mirror: true };
+      }
+
+      // Live view in the chosen style (about 30 frames a second).
+      function loop() {
+        requestAnimationFrame(loop);
+        if (frameSkip++ % 2) return;
+        if (tab !== "camera" || showingResult || !stream || video.readyState < 2) return;
+        const st = STYLES[style];
+        const fit = Math.min(560 / st.w, 400 / st.h); // tall styles too
+        const w = Math.round(st.w * fit);
+        const h = Math.round(st.h * fit);
+        if (preview.width !== w || preview.height !== h) {
+          preview.width = w;
+          preview.height = h;
+        }
+        pctx.drawImage(styled(liveFrame(), style, w, h, true), 0, 0);
+      }
+      requestAnimationFrame(loop);
+
+      // A copy of the current camera picture, at full resolution
+      // (null if the camera has no picture right now).
+      function grab() {
+        if (!stream || video.readyState < 2 || !video.videoWidth) return null;
+        const c = canvas(video.videoWidth, video.videoHeight);
+        c.getContext("2d").drawImage(video, 0, 0);
+        return { src: c, sw: c.width, sh: c.height, mirror: true };
+      }
+
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      async function countdown(n) {
+        const el = $("count");
+        el.hidden = false;
+        for (let i = n; i > 0; i--) {
+          el.textContent = i;
+          tick();
+          await sleep(1000);
+        }
+        el.hidden = true;
+      }
+
+      function flash() {
+        const f = $("flash");
+        f.classList.remove("go");
+        void f.offsetWidth;
+        f.classList.add("go");
+      }
+
+      // ---- Sounds: a soft timer tick and a mechanical "ka-chik" ----
+      let ac = null;
+      function noiseBurst(at, len, freq, vol) {
+        ac = ac || new AudioContext();
+        const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * len), ac.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 3);
+        const s = ac.createBufferSource();
+        s.buffer = buf;
+        const f = ac.createBiquadFilter();
+        f.type = "bandpass";
+        f.frequency.value = freq;
+        const g = ac.createGain();
+        g.gain.value = vol;
+        s.connect(f).connect(g).connect(ac.destination);
+        s.start(ac.currentTime + at);
+      }
+      function shutterSound() {
+        try {
+          noiseBurst(0, 0.05, 1800, 0.9);
+          noiseBurst(0.075, 0.06, 2600, 0.7);
+        } catch (_) {
+          /* no sound: fine */
+        }
+      }
+      function tick() {
+        try {
+          noiseBurst(0, 0.015, 4000, 0.25);
+        } catch (_) {}
+      }
+
+      function updateButtons() {
+        shutter.disabled = busy || !stream || showingResult;
+        $("import").disabled = busy;
+        $("album-add").disabled = busy;
+        $("again").hidden = !showingResult || busy;
+        $("copy-last").hidden = !showingResult || busy || !lastSaved;
+      }
+
+      function say(text) {
+        status.textContent = text;
+      }
+
+      async function shoot() {
+        if (busy || !stream || showingResult) return;
+        busy = true;
+        updateButtons();
+        try {
+          const shotStyle = style; // a chip clicked during the countdown doesn't mix styles
+          const shots = STYLES[shotStyle].shots || 1;
+          const frames = [];
+          await countdown(timerOn ? 10 : 3);
+          for (let i = 0; i < shots; i++) {
+            if (i > 0) await countdown(2);
+            const f = grab();
+            if (!f) {
+              say("The camera isn't ready 🥺 Try again in a moment");
+              return;
+            }
+            flash();
+            shutterSound();
+            frames.push(f);
+          }
+          await finish(frames, shotStyle);
+        } catch (error) {
+          console.error("Photo failed:", error);
+          say("Something went wrong with that photo 🥺");
+        } finally {
+          $("count").hidden = true;
+          busy = false;
+          updateButtons();
+        }
+      }
+
+      // Frame it, let it "develop", and keep it in the album.
+      async function finish(frames, key) {
+        const png = compose(key, frames, captionEl.value.trim()).toDataURL("image/png");
+        showingResult = true;
+        result.src = png;
+        result.hidden = false;
+        preview.hidden = true;
+        result.classList.remove("developing");
+        void result.offsetWidth;
+        result.classList.add("developing");
+        say("Developing… 🎞️");
+        const r = await ipcRenderer.invoke("camera:save", { png, style: key });
+        lastSaved = r && r.ok ? r.name : null;
+        say(lastSaved ? "Saved in Pictures › Momo Photos ✓" : "Couldn't save the photo 🥺");
+      }
+
+      function backToCamera() {
+        showingResult = false;
+        result.hidden = true;
+        preview.hidden = false;
+        say("");
+        updateButtons();
+      }
+
+      function loadImage(url) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = url;
+        });
+      }
+
+      // Your own pictures, in the chosen style. A photo strip takes up to 4 at a time.
+      async function importPhotos() {
+        if (busy) return;
+        busy = true;
+        updateButtons();
+        try {
+          const r = await ipcRenderer.invoke("camera:import");
+          if (!r) return;
+          const imgs = (await Promise.all(r.images.map(loadImage))).filter(Boolean);
+          const skipped = r.skipped + (r.images.length - imgs.length);
+          if (!imgs.length) {
+            if (skipped) say("Those files couldn't be opened 🥺 Try JPG or PNG.");
+            return;
+          }
+          setTab("camera");
+          const frames = imgs.map((img) => ({
+            src: img,
+            sw: img.naturalWidth,
+            sh: img.naturalHeight,
+            mirror: false,
+          }));
+          const key = style;
+          const groups = key === "strip" ? chunk(frames, 4) : frames.map((f) => [f]);
+          for (const g of groups) {
+            await finish(g, key);
+            if (groups.length > 1) await sleep(900);
+          }
+          if (groups.length > 1) say(groups.length + " photos saved in Pictures › Momo Photos ✓");
+          if (skipped) say(status.textContent + " (" + skipped + " skipped)");
+        } catch (error) {
+          console.error("Import failed:", error);
+          say("Something went wrong with those photos 🥺");
+        } finally {
+          busy = false;
+          updateButtons();
+        }
+      }
+
+      function chunk(list, n) {
+        const out = [];
+        for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
+        return out;
+      }
+
+      // ---- Style chips and options ----
+      function buildStyles() {
+        const box = $("styles");
+        box.textContent = "";
+        for (const [key, st] of Object.entries(STYLES)) {
+          const b = document.createElement("button");
+          b.className = "chip" + (key === style ? " on" : "");
+          b.textContent = st.label;
+          b.addEventListener("click", () => {
+            style = key;
+            localStorage.setItem("cam-style", key);
+            buildStyles();
+            if (showingResult && !busy) backToCamera();
+          });
+          box.append(b);
+        }
+        captionEl.hidden = !STYLES[style].caption;
+        captionEl.placeholder =
+          style === "strip" ? "Words under the strip (optional)" : "Write a caption… (optional)";
+      }
+
+      $("opt-momo").addEventListener("change", (e) => {
+        momoOn = e.target.checked;
+        localStorage.setItem("cam-momo", momoOn ? "1" : "0");
+      });
+      $("opt-timer").addEventListener("change", (e) => {
+        timerOn = e.target.checked;
+        localStorage.setItem("cam-timer", timerOn ? "1" : "0");
+      });
+      shutter.addEventListener("click", shoot);
+      $("again").addEventListener("click", backToCamera);
+      $("copy-last").addEventListener("click", async () => {
+        if (lastSaved && (await ipcRenderer.invoke("camera:copy", lastSaved))) say("Copied! Paste it anywhere 📋");
+      });
+      $("import").addEventListener("click", importPhotos);
+
+      // ---------------------------------------------------------------
+      // Album
+      // ---------------------------------------------------------------
+      let viewing = null;
+
+      function niceDate(ms) {
+        return new Date(ms).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+      }
+
+      let albumGen = 0;
+
+      async function loadAlbum() {
+        const gen = ++albumGen;
+        const list = (await ipcRenderer.invoke("camera:list")) || [];
+        if (gen !== albumGen) return; // reloaded meanwhile
+        const grid = $("grid");
+        grid.textContent = "";
+        $("empty").hidden = list.length > 0;
+        $("album-count").textContent = list.length === 1 ? "1 photo" : list.length + " photos";
+        const imgs = [];
+        for (const p of list) {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.title = p.name;
+          const img = document.createElement("img");
+          img.alt = "";
+          const label = document.createElement("span");
+          label.textContent = niceDate(p.time);
+          card.append(img, label);
+          card.addEventListener("click", () => openViewer(p.name));
+          grid.append(card);
+          imgs.push([p.name, img]);
+        }
+        // previews one at a time, newest first
+        for (const [name, img] of imgs) {
+          const data = await ipcRenderer.invoke("camera:thumb", name);
+          if (gen !== albumGen || tab !== "album") return;
+          if (data) img.src = data;
+        }
+      }
+
+      async function openViewer(name) {
+        const url = await ipcRenderer.invoke("camera:full", name);
+        if (!url) return loadAlbum(); // gone meanwhile
+        viewing = name;
+        $("viewer-img").src = url;
+        $("v-delete").textContent = "🗑️ Delete";
+        $("viewer").hidden = false;
+      }
+
+      function closeViewer() {
+        viewing = null;
+        $("viewer").hidden = true;
+        $("viewer-img").src = "";
+      }
+
+      $("v-open").addEventListener("click", () => viewing && ipcRenderer.send("camera:open", viewing));
+      $("v-folder").addEventListener("click", () => viewing && ipcRenderer.send("camera:reveal", viewing));
+      $("v-copy").addEventListener("click", async () => {
+        if (viewing && (await ipcRenderer.invoke("camera:copy", viewing))) $("v-copy").textContent = "Copied ✓";
+        setTimeout(() => ($("v-copy").textContent = "📋 Copy"), 1500);
+      });
+      $("v-delete").addEventListener("click", async () => {
+        const b = $("v-delete");
+        if (b.textContent !== "Sure? Click again") {
+          b.textContent = "Sure? Click again";
+          return;
+        }
+        await ipcRenderer.invoke("camera:delete", viewing); // to the Recycle Bin
+        closeViewer();
+        loadAlbum();
+      });
+      $("v-close").addEventListener("click", closeViewer);
+      $("viewer").addEventListener("click", (e) => {
+        if (e.target.id === "viewer") closeViewer();
+      });
+      $("album-folder").addEventListener("click", () => ipcRenderer.send("camera:folder"));
+      $("album-add").addEventListener("click", importPhotos);
+
+      // ---------------------------------------------------------------
+      // Tabs and keys
+      // ---------------------------------------------------------------
+      function setTab(next) {
+        tab = next === "album" ? "album" : "camera";
+        $("tab-camera").classList.toggle("on", tab === "camera");
+        $("tab-album").classList.toggle("on", tab === "album");
+        $("view-camera").hidden = tab !== "camera";
+        $("view-album").hidden = tab !== "album";
+        if (tab === "camera") startCamera();
+        else {
+          stopCamera(); // the camera is only on while you use it
+          loadAlbum();
+        }
+      }
+
+      $("tab-camera").addEventListener("click", () => setTab("camera"));
+      $("tab-album").addEventListener("click", () => setTab("album"));
+      ipcRenderer.on("camera:tab", (_e, t) => setTab(t));
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (!$("viewer").hidden) closeViewer();
+          else window.close();
+          return;
+        }
+        if (e.code === "Space" && tab === "camera" && document.activeElement !== captionEl) {
+          e.preventDefault();
+          if (showingResult && !busy) backToCamera();
+          else shoot();
+        }
+      });
+      window.addEventListener("beforeunload", stopCamera);
+
+      buildStyles();
+      updateButtons();
+      (async () => {
+        const d = await ipcRenderer.invoke("camera:get");
+        setTab((d && d.start) || "camera");
+      })();
+    </script>
+  </body>
+</html>

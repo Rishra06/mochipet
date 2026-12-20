@@ -1,0 +1,401 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <script>
+      // Christmas for the desktop: a pine garland with fairy lights across the
+      // top, a decorated tree with presents and a snowman in the bottom-right
+      // corner, and a little snow drifting down. Click-through (set by main).
+      const cv = document.getElementById("c");
+      const ctx = cv.getContext("2d");
+      const COLORS = [
+        "#ff4d6d",
+        "#ffd24a",
+        "#5bd68a",
+        "#6ab7ff",
+        "#ff9f43",
+        "#d98cff",
+      ];
+      let W = 0,
+        H = 0,
+        bulbs = [],
+        swags = [],
+        treeBulbs = [],
+        flakes = [],
+        sparkles = [];
+
+      function rnd(a, b) {
+        return a + Math.random() * (b - a);
+      }
+
+      function layout() {
+        const dpr = window.devicePixelRatio || 1;
+        W = window.innerWidth;
+        H = window.innerHeight;
+        cv.width = W * dpr;
+        cv.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Garland swags: each swag is a hanging curve between two pins.
+        swags = [];
+        const span = Math.max(260, Math.min(420, W / 5));
+        const n = Math.ceil(W / span);
+        const sw = W / n;
+        bulbs = [];
+        for (let i = 0; i < n; i++) {
+          const x0 = i * sw,
+            x1 = (i + 1) * sw,
+            sag = 22;
+          swags.push({ x0, x1, sag });
+          const count = Math.max(5, Math.round(sw / 44));
+          for (let k = 1; k <= count; k++) {
+            const t = k / (count + 1);
+            bulbs.push({
+              x: x0 + (x1 - x0) * t,
+              y: 5 + Math.sin(t * Math.PI) * sag,
+              c: COLORS[bulbs.length % COLORS.length],
+              ph: rnd(0, 6),
+            });
+          }
+        }
+
+        // Tree lights, placed inside the tree outline.
+        treeBulbs = [];
+        const T = treeBox();
+        for (let i = 0; i < 26; i++) {
+          const f = rnd(0.12, 0.95); // 0 = top, 1 = bottom
+          const half = T.w * 0.5 * f;
+          treeBulbs.push({
+            x: T.x + rnd(-half, half) * 0.85,
+            y: T.top + T.h * f,
+            c: COLORS[i % COLORS.length],
+            ph: rnd(0, 6),
+            ball: i % 3 === 0,
+          });
+        }
+
+        flakes = [];
+        for (let i = 0; i < 55; i++)
+          flakes.push({
+            x: rnd(0, W),
+            y: rnd(0, H),
+            r: rnd(1, 3),
+            v: rnd(14, 38),
+            s: rnd(0, 6),
+          });
+        sparkles = [];
+      }
+
+      // The ground line: the top of the taskbar (sent by main.js), or the
+      // bottom of the window if it isn't known.
+      const FLOOR = Number(new URLSearchParams(location.search).get("floor"));
+      function ground() {
+        return FLOOR > 0 && FLOOR <= H ? FLOOR : H;
+      }
+
+      function treeBox() {
+        const h = Math.min(250, H * 0.3);
+        // The skirt, presents and snowman reach 25px below the base, so
+        // this puts them right on the ground.
+        const base = ground() - 25;
+        return { x: W - 120, base, top: base - h, h, w: h * 0.62 };
+      }
+
+      function drawGarland(t) {
+        // pine rope
+        swags.forEach((s) => {
+          const steps = 36;
+          for (let pass = 0; pass < 2; pass++) {
+            ctx.strokeStyle = pass ? "#2f9b62" : "#1b5e3b";
+            ctx.lineWidth = pass ? 3 : 6;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            for (let i = 0; i <= steps; i++) {
+              const u = i / steps;
+              const x = s.x0 + (s.x1 - s.x0) * u;
+              const y =
+                4 +
+                Math.sin(u * Math.PI) * s.sag +
+                (pass ? Math.sin(u * 60) * 1.4 : 0);
+              i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+            }
+            ctx.stroke();
+          }
+        });
+        // red bows where the swags meet
+        for (let i = 0; i <= swags.length; i++) {
+          const x =
+            i === swags.length
+              ? W - 14
+              : i * (W / swags.length) + (i === 0 ? 14 : 0);
+          bow(x, 7);
+        }
+        bulbs.forEach((b) => bulb(b, t, 5, true));
+      }
+
+      function bow(x, y) {
+        ctx.fillStyle = "#c8283f";
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 11, y - 6);
+        ctx.lineTo(x - 11, y + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 11, y - 6);
+        ctx.lineTo(x + 11, y + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#e84a5f";
+        ctx.beginPath();
+        ctx.arc(x, y, 3.5, 0, 7);
+        ctx.fill();
+      }
+
+      function bulb(b, t, r, socket) {
+        const a = 0.55 + 0.45 * Math.sin(t * 2.4 + b.ph);
+        if (socket) {
+          ctx.fillStyle = "#2b2b2b";
+          ctx.fillRect(b.x - 2, b.y - 7, 4, 5);
+        }
+        ctx.fillStyle = b.c;
+        ctx.globalAlpha = 0.22 * a;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r * 3, 0, 7);
+        ctx.fill();
+        ctx.globalAlpha = 0.45 * a;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r * 1.7, 0, 7);
+        ctx.fill();
+        ctx.globalAlpha = 0.65 + 0.35 * a;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r, 0, 7);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.7)";
+        ctx.beginPath();
+        ctx.arc(b.x - r * 0.3, b.y - r * 0.3, r * 0.3, 0, 7);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      function star(x, y, R, r, fill) {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 ? r : R,
+            a = (Math.PI / 5) * i - Math.PI / 2;
+          ctx.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function present(x, y, w, h, c, ribbon) {
+        ctx.fillStyle = c;
+        ctx.fillRect(x, y - h, w, h);
+        ctx.fillStyle = "rgba(0,0,0,.12)";
+        ctx.fillRect(x, y - h, w, 4);
+        ctx.fillStyle = ribbon;
+        ctx.fillRect(x + w / 2 - 3, y - h, 6, h);
+        ctx.fillRect(x, y - h / 2 - 3, w, 6);
+        ctx.beginPath();
+        ctx.ellipse(x + w / 2 - 6, y - h - 4, 7, 4, -0.5, 0, 7);
+        ctx.ellipse(x + w / 2 + 6, y - h - 4, 7, 4, 0.5, 0, 7);
+        ctx.fill();
+      }
+
+      function drawTree(t) {
+        const T = treeBox();
+        // soft glow behind
+        const g = ctx.createRadialGradient(
+          T.x,
+          T.top + T.h * 0.55,
+          10,
+          T.x,
+          T.top + T.h * 0.55,
+          T.h * 0.85,
+        );
+        g.addColorStop(0, "rgba(255,220,130,.18)");
+        g.addColorStop(1, "rgba(255,220,130,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(T.x - T.h, T.top - 40, T.h * 2, T.h * 1.3);
+
+        // trunk
+        ctx.fillStyle = "#6b4226";
+        ctx.fillRect(T.x - 9, T.base - 8, 18, 26);
+        // three layers of branches
+        const layers = [
+          [0.0, 0.42, 0.55],
+          [0.22, 0.7, 0.8],
+          [0.48, 1.0, 1.0],
+        ];
+        layers.forEach(([a, b, wf], i) => {
+          const y0 = T.top + T.h * a,
+            y1 = T.top + T.h * b,
+            hw = (T.w / 2) * wf;
+          ctx.fillStyle = i % 2 ? "#2b8f5a" : "#217a4b";
+          ctx.beginPath();
+          ctx.moveTo(T.x, y0 - (i === 0 ? 4 : 0));
+          ctx.lineTo(T.x + hw, y1);
+          // scalloped lower edge
+          const bumps = 5;
+          for (let k = bumps; k >= 0; k--) {
+            const bx = T.x - hw + (2 * hw * k) / bumps;
+            ctx.quadraticCurveTo(bx + hw / bumps, y1 + 7, bx, y1);
+          }
+          ctx.closePath();
+          ctx.fill();
+          // snow on branch tips
+          ctx.fillStyle = "rgba(255,255,255,.75)";
+          ctx.beginPath();
+          ctx.ellipse(T.x, y0 + 4, 7 + i * 2, 3, 0, 0, 7);
+          ctx.fill();
+        });
+
+        // gold tinsel spiral
+        ctx.strokeStyle = "rgba(255,214,102,.9)";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const f = 0.1 + (i / 40) * 0.82;
+          const x = T.x + Math.sin(i * 0.9) * (T.w * 0.5 * f) * 0.85;
+          const y = T.top + T.h * f;
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke();
+
+        treeBulbs.forEach((b) => {
+          if (b.ball) {
+            ctx.fillStyle = b.c;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 6, 0, 7);
+            ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,.55)";
+            ctx.beginPath();
+            ctx.arc(b.x - 2, b.y - 2, 2, 0, 7);
+            ctx.fill();
+          } else bulb(b, t, 3.2, false);
+        });
+
+        // star with glow + rays
+        const sx = T.x,
+          sy = T.top - 8,
+          pulse = 0.7 + 0.3 * Math.sin(t * 2);
+        ctx.fillStyle = "rgba(255,225,120," + 0.25 * pulse + ")";
+        ctx.beginPath();
+        ctx.arc(sx, sy, 26, 0, 7);
+        ctx.fill();
+        star(sx, sy, 15, 6.5, "#ffd24a");
+
+        // tree skirt + presents
+        ctx.fillStyle = "#b3202f";
+        ctx.beginPath();
+        ctx.ellipse(T.x, T.base + 16, T.w * 0.42, 9, 0, 0, 7);
+        ctx.fill();
+        present(T.x - T.w * 0.55, T.base + 20, 34, 26, "#ffd24a", "#c8283f");
+        present(T.x - T.w * 0.3, T.base + 22, 26, 18, "#6ab7ff", "#ffffff");
+        present(T.x + T.w * 0.2, T.base + 22, 38, 30, "#c8283f", "#ffd24a");
+        present(T.x + T.w * 0.44, T.base + 22, 24, 16, "#5bd68a", "#ffffff");
+
+        // little snowman to the left of the tree
+        const mx = T.x - T.w * 0.85,
+          my = T.base + 22;
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(mx, my - 14, 16, 0, 7);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(mx, my - 40, 12, 0, 7);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(mx, my - 60, 9, 0, 7);
+        ctx.fill();
+        ctx.fillStyle = "#222";
+        ctx.fillRect(mx - 9, my - 76, 18, 4);
+        ctx.fillRect(mx - 6, my - 88, 12, 13);
+        ctx.fillRect(mx - 4, my - 63, 2, 2);
+        ctx.fillRect(mx + 2, my - 63, 2, 2);
+        ctx.fillStyle = "#ff8a3d";
+        ctx.beginPath();
+        ctx.moveTo(mx, my - 59);
+        ctx.lineTo(mx + 11, my - 57);
+        ctx.lineTo(mx, my - 55);
+        ctx.fill();
+        ctx.fillStyle = "#c8283f";
+        ctx.fillRect(mx - 9, my - 52, 18, 4);
+        ctx.fillRect(mx + 3, my - 52, 4, 12);
+        ctx.fillStyle = "#222";
+        [
+          [-3, -42],
+          [-3, -34],
+        ].forEach(([dx, dy]) => ctx.fillRect(mx + dx, my + dy, 3, 3));
+      }
+
+      function drawSnow(dt, t) {
+        ctx.fillStyle = "rgba(255,255,255,.85)";
+        flakes.forEach((f) => {
+          f.y += f.v * dt;
+          f.x += Math.sin(t + f.s) * 12 * dt;
+          if (f.y > H + 5) {
+            f.y = -5;
+            f.x = rnd(0, W);
+          }
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, 7);
+          ctx.fill();
+        });
+        // a few twinkles around the tree
+        if (Math.random() < 0.08) {
+          const T = treeBox();
+          sparkles.push({
+            x: T.x + rnd(-T.w * 0.5, T.w * 0.5),
+            y: rnd(T.top - 10, T.base),
+            life: 1,
+          });
+        }
+        sparkles = sparkles.filter((s) => (s.life -= dt * 1.4) > 0);
+        sparkles.forEach((s) => {
+          ctx.globalAlpha = Math.max(0, s.life);
+          star(s.x, s.y, 5 * s.life + 1, 1.5, "#fff6c2");
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      let last = 0;
+      function frame(ms) {
+        const t = ms / 1000,
+          dt = Math.min(0.1, t - last);
+        last = t;
+        ctx.clearRect(0, 0, W, H);
+        drawGarland(t);
+        drawTree(t);
+        drawSnow(dt, t);
+        requestAnimationFrame(frame);
+      }
+
+      window.addEventListener("resize", layout);
+      layout();
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>

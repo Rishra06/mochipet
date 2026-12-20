@@ -1,0 +1,1482 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Play with Momo</title>
+    <style>
+      :root {
+        --bg: #fff8e9;
+        --card: #ffffff;
+        --text: #49363a;
+        --muted: #9a8a84;
+        --line: #ead8b5;
+        --accent: #e53b58;
+        --good: #2f9e5a;
+        --goodbg: #e3f6ea;
+        --bad: #d23a4e;
+        --badbg: #fde6ea;
+        --x: #3a6fd8;
+        --o: #e53b58;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1f1b1e;
+          --card: #2a2529;
+          --text: #f1e6e8;
+          --muted: #a69a9d;
+          --line: #3c3438;
+          --accent: #ff6b86;
+          --good: #5ad28a;
+          --goodbg: #1f3a2a;
+          --bad: #ff7a8c;
+          --badbg: #43222a;
+          --x: #7fa8ff;
+          --o: #ff6b86;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        user-select: none;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        padding: 10px 12px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+      .picker {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      button {
+        font: inherit;
+        padding: 6px 10px;
+        color: var(--text);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--accent);
+      }
+      button:disabled {
+        cursor: default;
+      }
+      button.on {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      #game {
+        padding: 14px 14px 10px;
+        text-align: center;
+      }
+      h2 {
+        margin: 0 0 4px;
+        font-size: 17px;
+      }
+      .sub {
+        margin: 0 0 12px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      #status {
+        min-height: 22px;
+        margin: 10px 0;
+        font-weight: 600;
+      }
+      #stats {
+        padding: 6px 14px 14px;
+        font-size: 12px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      /* Tic-tac-toe */
+      .ttt {
+        display: grid;
+        grid-template-columns: repeat(3, 84px);
+        gap: 6px;
+        justify-content: center;
+      }
+      .cell {
+        width: 84px;
+        height: 84px;
+        padding: 0;
+        font-size: 40px;
+        font-weight: 700;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      .cell.x {
+        color: var(--x);
+      }
+      .cell.o {
+        color: var(--o);
+      }
+      .cell.win {
+        background: var(--goodbg);
+        border-color: var(--good);
+      }
+
+      /* Rock paper scissors */
+      .versus {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 18px;
+        min-height: 70px;
+        font-size: 44px;
+      }
+      .versus small {
+        display: block;
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      /* Memory */
+      .mem {
+        display: grid;
+        grid-template-columns: repeat(4, 74px);
+        gap: 8px;
+        justify-content: center;
+      }
+      .card {
+        width: 74px;
+        height: 74px;
+        padding: 0;
+        font-size: 32px;
+        border-radius: 12px;
+      }
+      .card.back {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      .card.matched {
+        background: var(--goodbg);
+        border-color: var(--good);
+      }
+
+      /* Cookie catch */
+      canvas {
+        display: block;
+        margin: 0 auto;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--card);
+        touch-action: none;
+      }
+
+      /* Word scramble */
+      .tiles {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin: 12px 0;
+      }
+      .tile {
+        min-width: 38px;
+        padding: 8px 6px;
+        font-size: 22px;
+        font-weight: 700;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      #guess {
+        width: 210px;
+        padding: 8px 10px;
+        font: inherit;
+        font-size: 18px;
+        text-align: center;
+        color: var(--text);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        user-select: text;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin-top: 10px;
+      }
+      .meaning {
+        font-size: 17px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="picker" id="picker"></div>
+    </header>
+    <div id="game"></div>
+    <div id="stats"></div>
+
+    <script>
+      const { ipcRenderer } = require("electron");
+      function shuffle(list) {
+        const a = list.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      const root = document.getElementById("game");
+      const picker = document.getElementById("picker");
+      const statsEl = document.getElementById("stats");
+
+      let stats = {};
+      let current = null; // { id, stop }
+      let saveTimer = null;
+
+      const say = (t) => ipcRenderer.send("games:say", t);
+      const celebrate = () => ipcRenderer.send("games:win");
+
+      function save() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(
+          () => ipcRenderer.send("games:save", stats),
+          300,
+        );
+      }
+
+      function el(tag, cls, text) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+
+      function pick(list) {
+        return list[Math.floor(Math.random() * list.length)];
+      }
+
+      function showStats() {
+        const s = stats;
+        const t = s.ttt || {};
+        statsEl.textContent =
+          "❌⭕ " +
+          (t.w || 0) +
+          "W " +
+          (t.l || 0) +
+          "L " +
+          (t.d || 0) +
+          "D  ·  " +
+          "🍪 best " +
+          ((s.cookie || {}).best || 0) +
+          "  ·  " +
+          "🃏 best " +
+          ((s.memory || {}).best || "–") +
+          " moves  ·  " +
+          "🐍 best " +
+          ((s.snake || {}).best || 0) +
+          "  ·  " +
+          "🔢 best " +
+          ((s.g2048 || {}).best || 0) +
+          "  ·  " +
+          "🔤 " +
+          ((s.wordguess || {}).w || 0) +
+          "W " +
+          ((s.wordguess || {}).l || 0) +
+          "L  ·  " +
+          "🪢 " +
+          ((s.hangman || {}).w || 0) +
+          "W " +
+          ((s.hangman || {}).l || 0) +
+          "L";
+      }
+
+      // ---------------------------------------------------------------
+      // Momo drawn on a canvas (same pixel art as her desktop sprite)
+      // ---------------------------------------------------------------
+      const SPRITE = [
+        [
+          "#17171d",
+          [
+            [8, 1, 8, 1],
+            [6, 2, 12, 1],
+            [5, 3, 14, 1],
+            [4, 4, 16, 1],
+            [3, 5, 18, 1],
+            [3, 6, 18, 1],
+            [2, 7, 20, 12],
+            [2, 19, 20, 1],
+            [1, 20, 22, 2],
+            [2, 22, 20, 1],
+            [3, 23, 18, 1],
+            [4, 24, 16, 1],
+            [5, 25, 14, 1],
+            [1, 7, 3, 5],
+            [0, 6, 2, 3],
+          ],
+        ],
+        [
+          "#e53b58",
+          [
+            [0, 5, 2, 2],
+            [2, 6, 2, 2],
+            [1, 8, 2, 1],
+          ],
+        ],
+        [
+          "#fff6e8",
+          [
+            [8, 3, 8, 1],
+            [6, 4, 12, 3],
+            [5, 7, 14, 6],
+            [7, 13, 10, 2],
+          ],
+        ],
+        [
+          "#e9a8c9",
+          [
+            [8, 4, 2, 2],
+            [14, 4, 2, 2],
+            [7, 7, 2, 3],
+            [15, 7, 2, 3],
+            [10, 12, 4, 1],
+          ],
+        ],
+        [
+          "#17171d",
+          [
+            [9, 7, 1, 3],
+            [14, 7, 1, 3],
+            [11, 11, 2, 1],
+          ],
+        ],
+        [
+          "#f04460",
+          [
+            [9, 16, 2, 1],
+            [13, 16, 2, 1],
+            [8, 17, 8, 2],
+            [9, 19, 6, 1],
+            [10, 20, 4, 1],
+            [11, 21, 2, 1],
+          ],
+        ],
+        ["#477b43", [[17, 13, 1, 5]]],
+        ["#67944c", [[16, 16, 2, 1]]],
+        [
+          "#ffca42",
+          [
+            [17, 10, 2, 1],
+            [16, 11, 1, 2],
+            [19, 11, 1, 2],
+            [17, 13, 2, 1],
+            [15, 12, 1, 1],
+            [20, 12, 1, 1],
+          ],
+        ],
+        ["#7a4828", [[17, 11, 2, 2]]],
+        ["#9b6030", [[18, 11, 1, 1]]],
+      ];
+
+      function drawMomo(ctx, cx, bottom, scale) {
+        const left = cx - 12 * scale;
+        const top = bottom - 26 * scale;
+        for (const [color, rects] of SPRITE) {
+          ctx.fillStyle = color;
+          for (const [x, y, w, h] of rects) {
+            ctx.fillRect(
+              left + x * scale,
+              top + (y - 1) * scale,
+              w * scale,
+              h * scale,
+            );
+          }
+        }
+      }
+
+      // ---------------------------------------------------------------
+      // Tic-tac-toe: you are X, Momo is O. She is good, but not perfect.
+      // ---------------------------------------------------------------
+      const LINES = [
+        [0, 1, 2],
+        [3, 4, 5],
+        [6, 7, 8],
+        [0, 3, 6],
+        [1, 4, 7],
+        [2, 5, 8],
+        [0, 4, 8],
+        [2, 4, 6],
+      ];
+
+      function winnerOf(b) {
+        for (const [a, c, d] of LINES) {
+          if (b[a] && b[a] === b[c] && b[a] === b[d])
+            return { who: b[a], line: [a, c, d] };
+        }
+        return null;
+      }
+
+      function minimax(b, turn, depth) {
+        const w = winnerOf(b);
+        if (w) return w.who === "O" ? 10 - depth : depth - 10;
+        if (b.every(Boolean)) return 0;
+        let best = turn === "O" ? -99 : 99;
+        for (let i = 0; i < 9; i++) {
+          if (b[i]) continue;
+          b[i] = turn;
+          const s = minimax(b, turn === "O" ? "X" : "O", depth + 1);
+          b[i] = "";
+          best = turn === "O" ? Math.max(best, s) : Math.min(best, s);
+        }
+        return best;
+      }
+
+      function momoMove(b) {
+        const free = b.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
+        if (Math.random() < 0.25) return pick(free); // sometimes she is sleepy
+        let best = -99;
+        let moves = [];
+        for (const i of free) {
+          b[i] = "O";
+          const s = minimax(b, "X", 1);
+          b[i] = "";
+          if (s > best) {
+            best = s;
+            moves = [i];
+          } else if (s === best) moves.push(i);
+        }
+        return pick(moves);
+      }
+
+      function startTtt() {
+        stats.ttt = stats.ttt || { w: 0, l: 0, d: 0 };
+        let board = Array(9).fill("");
+        let over = false;
+        let youFirst = true;
+        const box = el("div");
+        box.append(
+          el("h2", "", "❌⭕ Tic-tac-toe"),
+          el("p", "sub", "You are ❌. Momo is ⭕."),
+        );
+        const grid = el("div", "ttt");
+        const status = el("div");
+        status.id = "status";
+        const again = el("button", "primary", "Play again");
+        again.style.display = "none";
+        box.append(grid, status, again);
+        root.replaceChildren(box);
+
+        const cells = [];
+        for (let i = 0; i < 9; i++) {
+          const c = el("button", "cell");
+          c.addEventListener("click", () => play(i));
+          cells.push(c);
+          grid.append(c);
+        }
+
+        function draw(line) {
+          cells.forEach((c, i) => {
+            c.textContent =
+              board[i] === "X" ? "✕" : board[i] === "O" ? "○" : "";
+            c.className =
+              "cell " +
+              (board[i] ? board[i].toLowerCase() : "") +
+              (line && line.includes(i) ? " win" : "");
+            c.disabled = over || Boolean(board[i]);
+          });
+        }
+
+        function finish() {
+          const w = winnerOf(board);
+          if (w) {
+            over = true;
+            if (w.who === "X") {
+              stats.ttt.w++;
+              status.textContent = "You win! 🎉";
+              say("You got me! 🎉");
+              celebrate();
+            } else {
+              stats.ttt.l++;
+              status.textContent = "Momo wins 🌻";
+              say("I win! 🌻 Rematch?");
+            }
+            draw(w.line);
+          } else if (board.every(Boolean)) {
+            over = true;
+            stats.ttt.d++;
+            status.textContent = "A draw 🤝";
+            say("A draw! Good game 🤝");
+            draw();
+          } else {
+            draw();
+            return false;
+          }
+          again.style.display = "";
+          save();
+          showStats();
+          return true;
+        }
+
+        function momoTurn() {
+          const i = momoMove(board);
+          board[i] = "O";
+          if (!finish()) status.textContent = "Your turn ❌";
+        }
+
+        function play(i) {
+          if (over || board[i]) return;
+          board[i] = "X";
+          if (finish()) return;
+          status.textContent = "Momo is thinking… 🤔";
+          draw();
+          cells.forEach((c) => (c.disabled = true));
+          setTimeout(momoTurn, 450);
+        }
+
+        function reset() {
+          board = Array(9).fill("");
+          over = false;
+          youFirst = !youFirst;
+          again.style.display = "none";
+          draw();
+          if (youFirst) status.textContent = "Your turn ❌";
+          else {
+            status.textContent = "Momo starts…";
+            setTimeout(momoTurn, 450);
+          }
+        }
+
+        again.addEventListener("click", reset);
+        draw();
+        status.textContent = "Your turn ❌";
+        return { stop() {} };
+      }
+
+      // ---------------------------------------------------------------
+      // Memory match
+      // ---------------------------------------------------------------
+      function startMemory() {
+        stats.memory = stats.memory || { best: 0 };
+        const faces = ["🌻", "❤️", "🍪", "⭐", "🌸", "🎧", "🎀", "🍎"];
+        const deck = shuffle([...faces, ...faces]);
+        const box = el("div");
+        box.append(
+          el("h2", "", "🃏 Memory match"),
+          el("p", "sub", "Find all 8 pairs in as few moves as you can."),
+        );
+        const grid = el("div", "mem");
+        const status = el("div");
+        status.id = "status";
+        const again = el("button", "primary", "Play again");
+        again.style.display = "none";
+        box.append(grid, status, again);
+        root.replaceChildren(box);
+
+        let open = [];
+        let matched = 0;
+        let moves = 0;
+        let lock = false;
+        const cards = deck.map((f, i) => {
+          const b = el("button", "card back", "?");
+          b.addEventListener("click", () => flip(i));
+          grid.append(b);
+          return { b, f, up: false, done: false };
+        });
+
+        function show(c, up) {
+          c.up = up;
+          c.b.textContent = up ? c.f : "?";
+          c.b.classList.toggle("back", !up && !c.done);
+        }
+
+        function flip(i) {
+          const c = cards[i];
+          if (lock || c.up || c.done) return;
+          show(c, true);
+          open.push(c);
+          if (open.length < 2) return;
+          moves++;
+          status.textContent = "Moves: " + moves;
+          const [a, b] = open;
+          open = [];
+          if (a.f === b.f) {
+            a.done = b.done = true;
+            a.b.classList.add("matched");
+            b.b.classList.add("matched");
+            matched++;
+            if (matched === 8) {
+              const best = stats.memory.best;
+              const record = !best || moves < best;
+              if (record) stats.memory.best = moves;
+              status.textContent =
+                "Done in " +
+                moves +
+                " moves! " +
+                (record ? "New best 🏆" : "🎉");
+              say(
+                record
+                  ? "New record: " + moves + " moves! 🏆"
+                  : "You found them all! 🎉",
+              );
+              if (record) celebrate();
+              again.style.display = "";
+              save();
+              showStats();
+            }
+          } else {
+            lock = true;
+            setTimeout(() => {
+              show(a, false);
+              show(b, false);
+              lock = false;
+            }, 700);
+          }
+        }
+
+        again.addEventListener("click", () => openGame("memory"));
+        status.textContent = "Moves: 0";
+        return { stop() {} };
+      }
+
+      // ---------------------------------------------------------------
+      // Cookie catch: move Momo, catch cookies, dodge chillies.
+      // ---------------------------------------------------------------
+      function startCookie() {
+        stats.cookie = stats.cookie || { best: 0 };
+        const W = 360,
+          H = 420;
+        const box = el("div");
+        box.append(
+          el("h2", "", "🍪 Cookie catch"),
+          el(
+            "p",
+            "sub",
+            "Move with the mouse or ← →. 🍪 = 1 point, 🌻 = 3 points, 🌶️ = lose a life.",
+          ),
+        );
+        const canvas = el("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const status = el("div");
+        status.id = "status";
+        const again = el("button", "primary", "Play again");
+        again.style.display = "none";
+        box.append(canvas, status, again);
+        root.replaceChildren(box);
+
+        const ctx = canvas.getContext("2d");
+        let px = W / 2;
+        let score = 0,
+          lives = 3;
+        let items = [];
+        let spawn = 0;
+        let keys = { left: false, right: false };
+        let running = true;
+        let last = performance.now();
+        let raf = 0;
+
+        function onMove(e) {
+          const r = canvas.getBoundingClientRect();
+          px = Math.max(24, Math.min(W - 24, e.clientX - r.left));
+        }
+        function onKey(e, down) {
+          if (e.key === "ArrowLeft" || e.key === "a") keys.left = down;
+          if (e.key === "ArrowRight" || e.key === "d") keys.right = down;
+        }
+        const kd = (e) => onKey(e, true);
+        const ku = (e) => onKey(e, false);
+        canvas.addEventListener("mousemove", onMove);
+        window.addEventListener("keydown", kd);
+        window.addEventListener("keyup", ku);
+
+        function end() {
+          running = false;
+          const best = stats.cookie.best;
+          const record = score > best;
+          if (record) stats.cookie.best = score;
+          status.textContent =
+            "Game over! Score " +
+            score +
+            (record ? " – new best 🏆" : "  ·  Best " + best);
+          say(
+            record
+              ? "New best: " + score + " cookies! 🏆"
+              : "You caught " + score + " 🍪",
+          );
+          if (record && score > 0) celebrate();
+          again.style.display = "";
+          save();
+          showStats();
+        }
+
+        function frame(now) {
+          if (!running) return;
+          const dt = Math.min((now - last) / 1000, 0.05);
+          last = now;
+
+          if (keys.left) px -= 260 * dt;
+          if (keys.right) px += 260 * dt;
+          px = Math.max(24, Math.min(W - 24, px));
+
+          spawn -= dt;
+          if (spawn <= 0) {
+            spawn = Math.max(0.35, 0.9 - score * 0.012);
+            const roll = Math.random();
+            items.push({
+              x: 20 + Math.random() * (W - 40),
+              y: -20,
+              kind: roll < 0.15 ? "chili" : roll < 0.24 ? "flower" : "cookie",
+            });
+          }
+
+          const speed = Math.min(300, 110 + score * 3.5);
+          for (const it of items) it.y += speed * dt;
+
+          // catching: items reach Momo's body area
+          items = items.filter((it) => {
+            if (it.y > H - 62 && it.y < H - 8 && Math.abs(it.x - px) < 30) {
+              if (it.kind === "cookie") score += 1;
+              else if (it.kind === "flower") score += 3;
+              else lives -= 1;
+              return false;
+            }
+            return it.y < H + 20;
+          });
+
+          ctx.clearRect(0, 0, W, H);
+          ctx.textAlign = "center";
+          ctx.font = "26px system-ui, sans-serif";
+          for (const it of items) {
+            ctx.fillText(
+              it.kind === "cookie" ? "🍪" : it.kind === "flower" ? "🌻" : "🌶️",
+              it.x,
+              it.y,
+            );
+          }
+          drawMomo(ctx, px, H - 6, 2);
+
+          ctx.fillStyle = getComputedStyle(document.body).color;
+          ctx.font = "bold 16px system-ui, sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("Score " + score, 10, 22);
+          ctx.textAlign = "right";
+          ctx.fillText("❤️".repeat(Math.max(lives, 0)), W - 10, 22);
+
+          if (lives <= 0) {
+            end();
+            return;
+          }
+          raf = requestAnimationFrame(frame);
+        }
+
+        again.addEventListener("click", () => openGame("cookie"));
+        status.textContent = "Catch the cookies! 🍪";
+        raf = requestAnimationFrame(frame);
+
+        return {
+          stop() {
+            running = false;
+            cancelAnimationFrame(raf);
+            window.removeEventListener("keydown", kd);
+            window.removeEventListener("keyup", ku);
+          },
+        };
+      }
+
+      // ---------------------------------------------------------------
+      // ---------------------------------------------------------------
+      // Snake
+      // ---------------------------------------------------------------
+      function startSnake() {
+        stats.snake = stats.snake || { best: 0 };
+        const N = 16,
+          S = 20,
+          SIZE = N * S;
+        const box = el("div");
+        box.append(
+          el("h2", "", "🐍 Snake"),
+          el(
+            "p",
+            "sub",
+            "Arrow keys or W A S D. Eat the 🍪 and don't hit the walls or yourself.",
+          ),
+        );
+        const canvas = el("canvas");
+        canvas.width = SIZE;
+        canvas.height = SIZE;
+        const status = el("div");
+        status.id = "status";
+        const again = el("button", "primary", "Play again");
+        again.style.display = "none";
+        box.append(canvas, status, again);
+        root.replaceChildren(box);
+        const ctx = canvas.getContext("2d");
+
+        let snake = [
+            [8, 8],
+            [7, 8],
+            [6, 8],
+          ],
+          dir = [1, 0],
+          queued = [1, 0],
+          food = null,
+          score = 0,
+          over = false,
+          timer = 0;
+        const placeFood = () => {
+          do {
+            food = [
+              Math.floor(Math.random() * N),
+              Math.floor(Math.random() * N),
+            ];
+          } while (snake.some(([x, y]) => x === food[0] && y === food[1]));
+        };
+        placeFood();
+
+        function draw() {
+          ctx.fillStyle =
+            getComputedStyle(document.body).getPropertyValue("--card") ||
+            "#fff";
+          ctx.fillRect(0, 0, SIZE, SIZE);
+          ctx.fillStyle = "rgba(128,128,128,.08)";
+          for (let i = 0; i < N; i++)
+            for (let j = 0; j < N; j++)
+              if ((i + j) % 2) ctx.fillRect(i * S, j * S, S, S);
+          ctx.fillStyle = "#000";
+          ctx.font = "16px system-ui";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("🍪", food[0] * S + S / 2, food[1] * S + S / 2 + 1);
+          snake.forEach(([x, y], i) => {
+            ctx.fillStyle = i === 0 ? "#e53b58" : i % 2 ? "#f2748a" : "#ec5a74";
+            ctx.beginPath();
+            ctx.roundRect(x * S + 1, y * S + 1, S - 2, S - 2, 6);
+            ctx.fill();
+          });
+          const [hx, hy] = snake[0];
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(hx * S + 5, hy * S + 6, 3, 3);
+          ctx.fillRect(hx * S + 12, hy * S + 6, 3, 3);
+        }
+
+        function tick() {
+          dir = queued;
+          const head = [snake[0][0] + dir[0], snake[0][1] + dir[1]];
+          if (
+            head[0] < 0 ||
+            head[1] < 0 ||
+            head[0] >= N ||
+            head[1] >= N ||
+            snake.some(([x, y]) => x === head[0] && y === head[1])
+          )
+            return finish();
+          snake.unshift(head);
+          if (head[0] === food[0] && head[1] === food[1]) {
+            score++;
+            status.textContent = "Score " + score;
+            if (score % 5 === 0) say(score + " cookies! 🍪");
+            placeFood();
+            clearInterval(timer);
+            timer = setInterval(tick, Math.max(60, 120 - score * 3));
+          } else snake.pop();
+          draw();
+        }
+
+        function finish() {
+          over = true;
+          clearInterval(timer);
+          const best = stats.snake.best,
+            record = score > best;
+          if (record) stats.snake.best = score;
+          status.textContent =
+            "Game over! Score " +
+            score +
+            (record ? " – new best 🏆" : "  ·  Best " + best);
+          say(
+            record && score > 0
+              ? "New snake record: " + score + "! 🏆"
+              : "You ate " + score + " 🍪",
+          );
+          if (record && score > 2) celebrate();
+          again.style.display = "";
+          save();
+          showStats();
+          draw();
+        }
+
+        const kd = (e) => {
+          const m = {
+            ArrowUp: [0, -1],
+            w: [0, -1],
+            ArrowDown: [0, 1],
+            s: [0, 1],
+            ArrowLeft: [-1, 0],
+            a: [-1, 0],
+            ArrowRight: [1, 0],
+            d: [1, 0],
+          }[e.key];
+          if (!m || over) return;
+          e.preventDefault();
+          if (m[0] === -dir[0] && m[1] === -dir[1]) return; // no U-turn
+          queued = m;
+        };
+        window.addEventListener("keydown", kd);
+        again.addEventListener("click", () => openGame("snake"));
+        status.textContent = "Press an arrow key to start";
+        draw();
+        let started = false;
+        const first = () => {
+          if (!started) {
+            started = true;
+            timer = setInterval(tick, 120);
+          }
+        };
+        window.addEventListener("keydown", first);
+        return {
+          stop() {
+            clearInterval(timer);
+            window.removeEventListener("keydown", kd);
+            window.removeEventListener("keydown", first);
+          },
+        };
+      }
+
+      // ---------------------------------------------------------------
+      // 2048
+      // ---------------------------------------------------------------
+      function start2048() {
+        stats.g2048 = stats.g2048 || { best: 0 };
+        const box = el("div");
+        box.append(
+          el("h2", "", "🔢 2048"),
+          el(
+            "p",
+            "sub",
+            "Arrow keys slide the tiles. Equal numbers merge. Reach 2048!",
+          ),
+        );
+        const info = el("div", "sub");
+        const board = el("div");
+        board.style.cssText =
+          "display:grid;grid-template-columns:repeat(4,76px);gap:6px;justify-content:center;padding:8px;background:var(--line);border-radius:12px;width:fit-content;margin:0 auto";
+        const status = el("div");
+        status.id = "status";
+        const again = el("button", "primary", "New game");
+        box.append(info, board, status, again);
+        root.replaceChildren(box);
+
+        let grid, score, over, won;
+        const COL = {
+          0: ["var(--card)", ""],
+          2: ["#fdf0d5", "#6b4a3a"],
+          4: ["#fbe3b8", "#6b4a3a"],
+          8: ["#f6a76a", "#fff"],
+          16: ["#f48a52", "#fff"],
+          32: ["#f26a4b", "#fff"],
+          64: ["#e53b58", "#fff"],
+          128: ["#f2c94c", "#fff"],
+          256: ["#efc03a", "#fff"],
+          512: ["#e8b127", "#fff"],
+          1024: ["#5ec27d", "#fff"],
+          2048: ["#2f9e5a", "#fff"],
+        };
+
+        function empty() {
+          const r = [];
+          grid.forEach((row, i) => row.forEach((v, j) => !v && r.push([i, j])));
+          return r;
+        }
+        function spawn() {
+          const e = empty();
+          if (!e.length) return;
+          const [i, j] = e[Math.floor(Math.random() * e.length)];
+          grid[i][j] = Math.random() < 0.9 ? 2 : 4;
+        }
+        function reset() {
+          grid = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
+          score = 0;
+          over = false;
+          won = false;
+          spawn();
+          spawn();
+          status.textContent = "";
+          render();
+        }
+
+        function render() {
+          board.replaceChildren();
+          grid.forEach((row) =>
+            row.forEach((v) => {
+              const [bg, fg] = COL[v] || COL[2048];
+              const t = el("div", "", v ? String(v) : "");
+              t.style.cssText =
+                "width:76px;height:76px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-weight:800;background:" +
+                bg +
+                ";color:" +
+                fg +
+                ";font-size:" +
+                (v >= 1024 ? 20 : v >= 128 ? 24 : 28) +
+                "px";
+              board.append(t);
+            }),
+          );
+          info.textContent = "Score " + score + "  ·  Best " + stats.g2048.best;
+        }
+
+        function slideLine(line) {
+          const tiles = line.filter(Boolean),
+            out = [];
+          let gained = 0;
+          for (let i = 0; i < tiles.length; i++) {
+            if (tiles[i] === tiles[i + 1]) {
+              out.push(tiles[i] * 2);
+              gained += tiles[i] * 2;
+              i++;
+            } else out.push(tiles[i]);
+          }
+          while (out.length < 4) out.push(0);
+          return [out, gained];
+        }
+
+        function move(d) {
+          // 0 left, 1 up, 2 right, 3 down
+          const before = JSON.stringify(grid);
+          const rotate = (g) =>
+            g[0].map((_, i) => g.map((r) => r[i]).reverse());
+          let g = grid.map((r) => r.slice());
+          const turns = [0, 3, 2, 1][d];
+          for (let i = 0; i < turns; i++) g = rotate(g);
+          let gained = 0;
+          g = g.map((row) => {
+            const [o, s] = slideLine(row);
+            gained += s;
+            return o;
+          });
+          for (let i = 0; i < (4 - turns) % 4; i++) g = rotate(g);
+          grid = g;
+          if (JSON.stringify(grid) === before) return;
+          score += gained;
+          spawn();
+          if (score > stats.g2048.best) {
+            stats.g2048.best = score;
+            save();
+            showStats();
+          }
+          if (!won && grid.some((r) => r.includes(2048))) {
+            won = true;
+            status.textContent = "2048! You did it 🎉";
+            say("2048!! 🎉");
+            celebrate();
+          }
+          if (!empty().length && !canMove()) {
+            over = true;
+            status.textContent = "No more moves. Score " + score;
+            say("Game over: " + score + " points 🔢");
+          }
+          render();
+        }
+
+        function canMove() {
+          for (let i = 0; i < 4; i++)
+            for (let j = 0; j < 4; j++) {
+              if (
+                grid[i][j] === (grid[i][j + 1] || -1) ||
+                (grid[i + 1] && grid[i][j] === grid[i + 1][j])
+              )
+                return true;
+            }
+          return false;
+        }
+
+        const kd = (e) => {
+          const d = {
+            ArrowLeft: 0,
+            a: 0,
+            ArrowUp: 1,
+            w: 1,
+            ArrowRight: 2,
+            d: 2,
+            ArrowDown: 3,
+            s: 3,
+          }[e.key];
+          if (d === undefined || over) return;
+          e.preventDefault();
+          move(d);
+        };
+        window.addEventListener("keydown", kd);
+        again.addEventListener("click", () => openGame("g2048"));
+        reset();
+        return {
+          stop() {
+            window.removeEventListener("keydown", kd);
+          },
+        };
+      }
+
+      // ---------------------------------------------------------------
+      // Word guess (like Wordle): 6 tries for a 5-letter word
+      // ---------------------------------------------------------------
+      const WORDS5 = (
+        "apple brave candy dance eagle flame grape house image jelly lemon magic night ocean piano queen river smile tiger " +
+        "video water pixel color brand craft paint sheet frame scene music cloud robot laser email click cable input badge cache clone focus " +
+        "guide layer theme shape stone bread cocoa holly jolly merry angel snowy light sweet happy tulip sunny beach bloom dream heart peace " +
+        "plant story train world zebra bunny cabin chair clock mouse table tower trust unity young glass green white black cream sugar toast " +
+        "pizza pasta lunch dream smart quick sharp brush ink draw print stamp ruler fonts serif style tones tints mixer scale grid space align"
+      )
+        .split(/\s+/)
+        .filter((w) => w.length === 5);
+
+      function startWordGuess() {
+        stats.wordguess = stats.wordguess || { w: 0, l: 0 };
+        const answer =
+          WORDS5[Math.floor(Math.random() * WORDS5.length)].toUpperCase();
+        const box = el("div");
+        box.append(
+          el("h2", "", "🔤 Word guess"),
+          el(
+            "p",
+            "sub",
+            "Guess the 5-letter word in 6 tries. Green = right spot, yellow = wrong spot, grey = not in the word.",
+          ),
+        );
+        const gridEl = el("div");
+        gridEl.style.cssText =
+          "display:grid;grid-template-rows:repeat(6,44px);gap:6px;justify-content:center";
+        const status = el("div");
+        status.id = "status";
+        const kb = el("div");
+        kb.style.cssText =
+          "display:flex;flex-direction:column;gap:5px;align-items:center;margin-top:8px";
+        const again = el("button", "primary", "Play again");
+        again.style.display = "none";
+        box.append(gridEl, status, kb, again);
+        root.replaceChildren(box);
+
+        const rows = [],
+          keyBtn = {};
+        const COLORS = {
+          good: ["#2f9e5a", "#fff"],
+          near: ["#d9a521", "#fff"],
+          miss: ["#7d7478", "#fff"],
+        };
+        for (let r = 0; r < 6; r++) {
+          const row = el("div");
+          row.style.cssText =
+            "display:grid;grid-template-columns:repeat(5,44px);gap:6px";
+          const cells = [];
+          for (let c = 0; c < 5; c++) {
+            const cell = el("div");
+            cell.style.cssText =
+              "display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;border:2px solid var(--line);border-radius:8px;background:var(--card)";
+            row.append(cell);
+            cells.push(cell);
+          }
+          gridEl.append(row);
+          rows.push(cells);
+        }
+        ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].forEach((line, i) => {
+          const r = el("div");
+          r.style.cssText = "display:flex;gap:4px";
+          if (i === 2) {
+            const b = el("button", "", "⏎");
+            b.style.minWidth = "46px";
+            b.addEventListener("click", submit);
+            r.append(b);
+          }
+          line.split("").forEach((l) => {
+            const b = el("button", "", l);
+            b.style.cssText = "min-width:30px;padding:8px 0";
+            b.addEventListener("click", () => type(l));
+            keyBtn[l] = b;
+            r.append(b);
+          });
+          if (i === 2) {
+            const b = el("button", "", "⌫");
+            b.style.minWidth = "46px";
+            b.addEventListener("click", back);
+            r.append(b);
+          }
+          kb.append(r);
+        });
+
+        let row = 0,
+          cur = "",
+          done = false;
+        function paintRow() {
+          rows[row].forEach((c, i) => (c.textContent = cur[i] || ""));
+        }
+        function type(l) {
+          if (done || cur.length >= 5) return;
+          cur += l;
+          paintRow();
+        }
+        function back() {
+          if (done) return;
+          cur = cur.slice(0, -1);
+          paintRow();
+        }
+        function submit() {
+          if (done) return;
+          if (cur.length < 5) {
+            status.textContent = "Needs 5 letters";
+            return;
+          }
+          status.textContent = "";
+          const res = Array(5).fill("miss"),
+            left = answer.split("");
+          for (let i = 0; i < 5; i++)
+            if (cur[i] === answer[i]) {
+              res[i] = "good";
+              left[i] = null;
+            }
+          for (let i = 0; i < 5; i++)
+            if (res[i] !== "good") {
+              const k = left.indexOf(cur[i]);
+              if (k >= 0) {
+                res[i] = "near";
+                left[k] = null;
+              }
+            }
+          res.forEach((s, i) => {
+            const [bg, fg] = COLORS[s];
+            const c = rows[row][i];
+            c.style.background = bg;
+            c.style.color = fg;
+            c.style.borderColor = bg;
+            const b = keyBtn[cur[i]];
+            const rank = { miss: 0, near: 1, good: 2 };
+            if (b && (!b.dataset.s || rank[s] > rank[b.dataset.s])) {
+              b.dataset.s = s;
+              b.style.background = bg;
+              b.style.color = fg;
+            }
+          });
+          if (cur === answer) return end(true);
+          row++;
+          cur = "";
+          if (row >= 6) end(false);
+        }
+        function end(won) {
+          done = true;
+          if (won) {
+            stats.wordguess.w++;
+            status.textContent = "Yes! " + (row + 1) + " of 6 🎉";
+            say("Got it in " + (row + 1) + "! 🎉");
+            celebrate();
+          } else {
+            stats.wordguess.l++;
+            status.textContent = "The word was " + answer;
+            say("It was " + answer.toLowerCase() + " 🌻");
+          }
+          again.style.display = "";
+          save();
+          showStats();
+        }
+        const kd = (e) => {
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          if (/^[a-zA-Z]$/.test(e.key)) type(e.key.toUpperCase());
+          else if (e.key === "Backspace") back();
+          else if (e.key === "Enter") {
+            e.preventDefault();
+            submit();
+          }
+        };
+        window.addEventListener("keydown", kd);
+        again.addEventListener("click", () => openGame("wordguess"));
+        return {
+          stop() {
+            window.removeEventListener("keydown", kd);
+          },
+        };
+      }
+
+      // ---------------------------------------------------------------
+      // Hangman: design, tech and Christmas words
+      // ---------------------------------------------------------------
+      const HANG = {
+        "🎨 Design": [
+          "typography",
+          "palette",
+          "gradient",
+          "contrast",
+          "layout",
+          "poster",
+          "kerning",
+          "pattern",
+          "texture",
+          "sketch",
+          "canvas",
+          "illustration",
+          "wireframe",
+          "logo",
+        ],
+        "💻 Tech": [
+          "keyboard",
+          "browser",
+          "network",
+          "server",
+          "python",
+          "pixel",
+          "battery",
+          "wireless",
+          "software",
+          "algorithm",
+          "database",
+          "robot",
+        ],
+        "🎄 Christmas": [
+          "reindeer",
+          "snowman",
+          "presents",
+          "stocking",
+          "ornament",
+          "gingerbread",
+          "mistletoe",
+          "snowflake",
+          "chimney",
+          "sleigh",
+          "carols",
+          "tinsel",
+        ],
+      };
+
+      function startHangman() {
+        stats.hangman = stats.hangman || { w: 0, l: 0 };
+        const cats = Object.keys(HANG);
+        const cat = cats[Math.floor(Math.random() * cats.length)];
+        const word =
+          HANG[cat][Math.floor(Math.random() * HANG[cat].length)].toUpperCase();
+        const MAX = 7;
+        const guessed = new Set();
+        let wrong = 0,
+          over = false;
+
+        const box = el("div");
+        box.append(
+          el("h2", "", "🪢 Hangman"),
+          el("p", "sub", "Category: " + cat + ". Type letters or click them."),
+        );
+        const tiles = el("div", "tiles");
+        const lives = el("div", "sub");
+        const status = el("div");
+        status.id = "status";
+        const keys = el("div", "row");
+        keys.style.flexWrap = "wrap";
+        const row = el("div", "row");
+        box.append(tiles, lives, keys, status, row);
+        root.replaceChildren(box);
+
+        function render() {
+          tiles.replaceChildren(
+            ...word
+              .split("")
+              .map((l) => el("span", "tile", guessed.has(l) || over ? l : "_")),
+          );
+          lives.textContent = "❤️".repeat(MAX - wrong) + "🖤".repeat(wrong);
+          [...keys.children].forEach(
+            (b) => (b.disabled = over || guessed.has(b.textContent)),
+          );
+        }
+        function finish(won) {
+          over = true;
+          if (won) {
+            stats.hangman.w++;
+            status.textContent = "You got it! 🎉";
+            say("Nice! " + word.toLowerCase() + " 🎉");
+            celebrate();
+          } else {
+            stats.hangman.l++;
+            status.textContent = "It was: " + word;
+            say("It was " + word.toLowerCase() + " 🌻");
+          }
+          const again = el("button", "primary", "Play again");
+          again.addEventListener("click", () => openGame("hangman"));
+          row.replaceChildren(again);
+          save();
+          showStats();
+          render();
+        }
+        function press(l) {
+          if (over || guessed.has(l)) return;
+          guessed.add(l);
+          if (!word.includes(l)) wrong++;
+          if (word.split("").every((c) => guessed.has(c))) return finish(true);
+          if (wrong >= MAX) return finish(false);
+          render();
+        }
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach((l) => {
+          const b = el("button", "", l);
+          b.style.minWidth = "34px";
+          b.addEventListener("click", () => press(l));
+          keys.append(b);
+        });
+        const kd = (e) => {
+          if (!e.ctrlKey && !e.metaKey && !e.altKey && /^[a-zA-Z]$/.test(e.key))
+            press(e.key.toUpperCase());
+        };
+        window.addEventListener("keydown", kd);
+        render();
+        return {
+          stop() {
+            window.removeEventListener("keydown", kd);
+          },
+        };
+      }
+
+      const GAMES = [
+        ["ttt", "❌⭕ Tic-tac-toe", startTtt],
+        ["cookie", "🍪 Cookie catch", startCookie],
+        ["memory", "🃏 Memory", startMemory],
+        ["snake", "🐍 Snake", startSnake],
+        ["g2048", "🔢 2048", start2048],
+        ["wordguess", "🔤 Word guess", startWordGuess],
+        ["hangman", "🪢 Hangman", startHangman],
+      ];
+
+      function openGame(id) {
+        // A focused button would 'click' again when you press Enter or Space in a game.
+        if (document.activeElement && document.activeElement.blur)
+          document.activeElement.blur();
+        if (current && current.stop) current.stop();
+        const g = GAMES.find(([key]) => key === id) || GAMES[0];
+        [...picker.children].forEach((b, i) =>
+          b.classList.toggle("on", GAMES[i][0] === g[0]),
+        );
+        current = { id: g[0], ...g[2]() };
+        showStats();
+      }
+
+      GAMES.forEach(([id, label]) => {
+        const b = el("button", "", label);
+        b.addEventListener("click", () => openGame(id));
+        picker.append(b);
+      });
+
+      ipcRenderer.on("games:start", (_e, id) => openGame(id));
+
+      (async () => {
+        const d = await ipcRenderer.invoke("games:get");
+        stats = (d && d.stats) || {};
+        openGame((d && d.start) || "ttt");
+      })();
+    </script>
+  </body>
+</html>

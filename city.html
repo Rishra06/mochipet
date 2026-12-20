@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Momo's weather city</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 18px;
+        font:
+          14px system-ui,
+          sans-serif;
+        background: #fff8e9;
+        color: #49363a;
+      }
+      h1 {
+        font-size: 15px;
+        margin: 0 0 10px;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        font: inherit;
+        border: 1px solid #ead8b5;
+        border-radius: 8px;
+        outline: none;
+      }
+      input:focus {
+        border-color: #e9a8c9;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+        justify-content: flex-end;
+      }
+      button {
+        padding: 7px 14px;
+        font: inherit;
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+        background: #f04460;
+        color: #fff;
+      }
+      button.ghost {
+        background: #ead8b5;
+        color: #49363a;
+      }
+      #msg {
+        min-height: 18px;
+        margin-top: 8px;
+        font-size: 12px;
+        color: #b3304a;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🌦️ Which city should Momo watch?</h1>
+    <input
+      id="city"
+      placeholder="e.g. Bhubaneswar"
+      autofocus
+      autocomplete="off"
+    />
+    <div id="msg"></div>
+    <div class="row">
+      <button class="ghost" id="cancel">Cancel</button>
+      <button id="ok">Save</button>
+    </div>
+
+    <script>
+      // This tiny window only ever loads this local file.
+      const { ipcRenderer } = require("electron");
+      const input = document.getElementById("city");
+      const msg = document.getElementById("msg");
+
+      function submit() {
+        const name = input.value.trim();
+        if (!name) return;
+        msg.style.color = "#49363a";
+        msg.textContent = "Looking it up…";
+        ipcRenderer.send("city:submit", name);
+      }
+
+      document.getElementById("ok").onclick = submit;
+      document.getElementById("cancel").onclick = () => window.close();
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") submit();
+        if (e.key === "Escape") window.close();
+      });
+      ipcRenderer.on("city:error", (_e, text) => {
+        msg.style.color = "#b3304a";
+        msg.textContent = text;
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Momo's quiz</title>
+    <style>
+      :root {
+        --bg: #fff8e9;
+        --card: #ffffff;
+        --text: #49363a;
+        --muted: #9a8a84;
+        --line: #ead8b5;
+        --accent: #e53b58;
+        --good: #2f9e5a;
+        --goodbg: #e3f6ea;
+        --bad: #d23a4e;
+        --badbg: #fde6ea;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1f1b1e;
+          --card: #2a2529;
+          --text: #f1e6e8;
+          --muted: #a69a9d;
+          --line: #3c3438;
+          --accent: #ff6b86;
+          --good: #5ad28a;
+          --goodbg: #1f3a2a;
+          --bad: #ff7a8c;
+          --badbg: #43222a;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 14px 16px 16px;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        user-select: none;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .chip {
+        padding: 2px 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+      }
+      #q {
+        margin: 4px 0 12px;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .opt {
+        display: block;
+        width: 100%;
+        margin-bottom: 7px;
+        padding: 9px 12px;
+        text-align: left;
+        font: inherit;
+        color: var(--text);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .opt:hover:not(:disabled) {
+        border-color: var(--accent);
+      }
+      .opt:disabled {
+        cursor: default;
+      }
+      .opt.right {
+        background: var(--goodbg);
+        border-color: var(--good);
+      }
+      .opt.wrong {
+        background: var(--badbg);
+        border-color: var(--bad);
+      }
+      .key {
+        display: inline-block;
+        width: 18px;
+        color: var(--muted);
+      }
+      #why {
+        min-height: 20px;
+        margin: 6px 0 8px;
+        font-size: 13px;
+      }
+      #verdict {
+        font-weight: 700;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+      button.ghost {
+        padding: 6px 12px;
+        font: inherit;
+        color: var(--muted);
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      button.ghost:hover {
+        color: var(--text);
+        border-color: var(--accent);
+      }
+      button.primary {
+        padding: 6px 16px;
+        font: inherit;
+        color: #fff;
+        background: var(--accent);
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <span id="label">Quiz time 🧠</span>
+      <span class="chip" id="topic"></span>
+    </div>
+    <div id="q">Loading…</div>
+    <div id="opts"></div>
+    <div id="why"></div>
+    <div class="row" id="row-before">
+      <button class="ghost" id="later" title="Ask me again in 30 minutes">
+        Later
+      </button>
+      <button class="ghost" id="skip" title="Counts as asked">Skip</button>
+    </div>
+    <div class="row" id="row-after" style="display: none">
+      <button class="primary" id="done">Done</button>
+    </div>
+
+    <script>
+      const { ipcRenderer } = require("electron");
+
+      const qEl = document.getElementById("q");
+      const optsEl = document.getElementById("opts");
+      const whyEl = document.getElementById("why");
+      const rowBefore = document.getElementById("row-before");
+      const rowAfter = document.getElementById("row-after");
+      let buttons = [];
+      let locked = false;
+
+      async function answer(i) {
+        if (locked) return;
+        locked = true;
+        buttons.forEach((b) => (b.disabled = true));
+
+        const r = await ipcRenderer.invoke("quiz:answer", i);
+        if (!r) return;
+
+        buttons[r.correctIndex].classList.add("right");
+        if (!r.correct) buttons[i].classList.add("wrong");
+
+        whyEl.textContent = "";
+        const v = document.createElement("span");
+        v.id = "verdict";
+        v.textContent = r.correct ? "Correct! 🎉 " : "Not quite 🥺 ";
+        v.style.color = r.correct ? "var(--good)" : "var(--bad)";
+        whyEl.append(v, document.createTextNode(r.why));
+
+        rowBefore.style.display = "none";
+        rowAfter.style.display = "";
+        document.getElementById("done").focus();
+      }
+
+      async function init() {
+        const d = await ipcRenderer.invoke("quiz:get");
+        if (!d) {
+          window.close();
+          return;
+        }
+        document.getElementById("label").textContent = d.label;
+        document.getElementById("topic").textContent = d.topic;
+        qEl.textContent = d.question;
+
+        d.options.forEach((text, i) => {
+          const b = document.createElement("button");
+          b.className = "opt";
+          const k = document.createElement("span");
+          k.className = "key";
+          k.textContent = i + 1;
+          b.append(k, document.createTextNode(text));
+          b.addEventListener("click", () => answer(i));
+          optsEl.append(b);
+          buttons.push(b);
+        });
+      }
+
+      document.getElementById("later").addEventListener("click", () => {
+        ipcRenderer.send("quiz:later");
+      });
+      document.getElementById("skip").addEventListener("click", () => {
+        ipcRenderer.send("quiz:skip");
+      });
+      document
+        .getElementById("done")
+        .addEventListener("click", () => window.close());
+
+      window.addEventListener("keydown", (e) => {
+        const n = Number(e.key);
+        if (n >= 1 && n <= buttons.length) answer(n - 1);
+        if (e.key === "Escape" && locked) window.close();
+      });
+
+      init();
+    </script>
+  </body>
+</html>

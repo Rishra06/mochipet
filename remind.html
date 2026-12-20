@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>New reminder</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 18px;
+        font:
+          14px system-ui,
+          sans-serif;
+        background: #fff8e9;
+        color: #49363a;
+      }
+      h1 {
+        font-size: 15px;
+        margin: 0 0 10px;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        font: inherit;
+        border: 1px solid #ead8b5;
+        border-radius: 8px;
+        outline: none;
+      }
+      input:focus {
+        border-color: #e9a8c9;
+      }
+      .hint {
+        margin-top: 8px;
+        font-size: 12px;
+        color: #8a7a6b;
+      }
+      #preview {
+        min-height: 34px;
+        margin-top: 10px;
+        font-size: 13px;
+      }
+      #preview.ok {
+        color: #2d7a46;
+      }
+      #preview.bad {
+        color: #b3304a;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+        justify-content: flex-end;
+      }
+      button {
+        padding: 7px 14px;
+        font: inherit;
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+        background: #f04460;
+        color: #fff;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button.ghost {
+        background: #ead8b5;
+        color: #49363a;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>⏰ What should Momo remind you about?</h1>
+    <input
+      id="text"
+      placeholder="e.g. call mom in 30 minutes"
+      autocomplete="off"
+      autofocus
+      maxlength="200"
+    />
+    <div class="hint">
+      Try: "stretch in 20 min", "meeting at 4:30pm", "pay rent tomorrow at 9am"
+    </div>
+    <div id="preview"></div>
+    <div class="row">
+      <button class="ghost" id="cancel">Cancel</button>
+      <button id="ok" disabled>Remind me</button>
+    </div>
+
+    <script>
+      // This small window only ever loads this local file.
+      const { ipcRenderer } = require("electron");
+      const input = document.getElementById("text");
+      const preview = document.getElementById("preview");
+      const ok = document.getElementById("ok");
+      let current = null;
+
+      async function update() {
+        const text = input.value.trim();
+        current = null;
+        ok.disabled = true;
+        if (!text) {
+          preview.textContent = "";
+          preview.className = "";
+          return;
+        }
+        const r = await ipcRenderer.invoke("remind:parse", text);
+        if (input.value.trim() !== text) return; // typed more meanwhile
+        if (r.ok) {
+          current = text;
+          ok.disabled = false;
+          preview.className = "ok";
+          preview.textContent = "✔ " + r.when + ": " + r.text;
+        } else {
+          preview.className = "bad";
+          preview.textContent = r.error;
+        }
+      }
+
+      function submit() {
+        if (!current) return;
+        ipcRenderer.send("remind:add", current);
+      }
+
+      input.addEventListener("input", update);
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") submit();
+        if (e.key === "Escape") window.close();
+      });
+      ok.onclick = submit;
+      document.getElementById("cancel").onclick = () => window.close();
+    </script>
+  </body>
+</html>
