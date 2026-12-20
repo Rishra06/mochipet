@@ -4,9 +4,9 @@
 
 Built with Electron. Runs on Windows and macOS.
 
-<!-- Add a screenshot or GIF of Momo here, e.g.:
-![Momo on the desktop](docs/momo.gif)
--->
+![Momo climbing a window, falling, doing a backflip and decorating the desktop for Christmas](docs/momo-demo.gif)
+
+*Designed and built from scratch with [Claude](https://claude.ai).*
 
 ## What Momo can do
 
